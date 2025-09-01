@@ -1,0 +1,3169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fitness Model Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 450px 1fr;
+            grid-template-rows: 60px 1fr;
+            height: 100vh;
+            gap: 1rem;
+            padding: 1rem;
+        }
+
+        .header {
+            grid-column: 1 / -1;
+            background: white;
+            border-radius: 8px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .controls-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow-y: auto;
+        }
+
+        .visualization-area {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .metrics-panel {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .btn {
+            background: #6b7280;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: #4b5563;
+        }
+
+        .btn.play {
+            background: #10b981;
+        }
+
+        .btn.play:hover {
+            background: #059669;
+        }
+
+        .btn.pause {
+            background: #f59e0b;
+        }
+
+        .btn.pause:hover {
+            background: #d97706;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group h3 {
+            color: #374151;
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .input-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            gap: 0.5rem;
+        }
+
+        .input-row label {
+            font-size: 0.85rem;
+            color: #6b7280;
+            min-width: 120px;
+        }
+
+        .input-row input[type="range"] {
+            flex: 1;
+            height: 6px;
+            background: #e5e7eb;
+            outline: none;
+            border-radius: 3px;
+        }
+
+        .input-row input[type="number"] {
+            width: 80px;
+            padding: 0.25rem 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 0.85rem;
+        }
+
+        .value-display {
+            font-weight: 600;
+            color: #4f46e5;
+            min-width: 60px;
+            text-align: right;
+            font-size: 0.85rem;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-bottom: 1rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metric-card {
+            background: #f9fafb;
+            padding: 1rem;
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1f2937;
+        }
+
+        .metric-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+
+        .metric-change {
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        .metric-change.positive {
+            color: #10b981;
+        }
+
+        .metric-change.negative {
+            color: #ef4444;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .speed-display {
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .preset-btn {
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .preset-btn:hover {
+            background: #d1d5db;
+        }
+
+        .info-section {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            background: #f0f9ff;
+            border-radius: 6px;
+            border: 1px solid #bae6fd;
+        }
+
+        .info-section h4 {
+            color: #0369a1;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-section p {
+            font-size: 0.8rem;
+            color: #075985;
+            line-height: 1.4;
+        }
+
+        .day-counter {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        select {
+            padding: 0.25rem 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            width: 120px;
+        }
+
+        .info-button {
+            background: #6b7280;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-left: 0.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .info-button:hover {
+            background: #4b5563;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 2rem;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+        }
+
+        .modal-close:hover {
+            color: #374151;
+        }
+
+        .modal-title {
+            margin-bottom: 1.5rem;
+            color: #1f2937;
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .rate-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+        }
+
+        .rate-table th,
+        .rate-table td {
+            padding: 0.75rem;
+            border: 1px solid #e5e7eb;
+            text-align: left;
+        }
+
+        .rate-table th {
+            background: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .citation {
+            font-size: 0.8rem;
+            color: #6b7280;
+            margin-top: 1rem;
+            line-height: 1.4;
+        }
+
+        .chart-range-btn {
+            background: none;
+            border: none;
+            color: #6b7280;
+            cursor: pointer;
+            font-size: 0.85rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            text-decoration: underline;
+        }
+
+        .chart-range-btn:hover {
+            color: #374151;
+            background: #f3f4f6;
+        }
+
+        .chart-range-btn.active {
+            color: #4f46e5;
+            font-weight: 600;
+            text-decoration: none;
+            background: #eef2ff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div>
+                <h1>Fitness Model Simulator</h1>
+                <p>Interactive body composition change demonstration</p>
+            </div>
+            <div class="game-controls">
+                <div class="day-counter">Day <span id="dayCounter">0</span> (<span id="timeCounter">0 days</span>)</div>
+                <button id="playPauseBtn" class="btn play">
+                    <span id="playPauseIcon">▶</span>
+                    <span id="playPauseText">Play</span>
+                </button>
+                <button id="resetBtn" class="btn">
+                    <span>🔄</span>
+                    <span>Reset</span>
+                </button>
+                <div class="speed-control">
+                    <input type="range" id="speedSlider" min="1" max="10" value="5" style="width: 100px;">
+                    <span class="speed-display"><span id="speedDisplay">5</span>x</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="controls-panel">
+            <div class="preset-buttons">
+                <button class="preset-btn" onclick="applyPreset('cut')">Cut</button>
+                <button class="preset-btn" onclick="applyPreset('bulk')">Bulk</button>
+                <button class="preset-btn" onclick="applyPreset('recomp')">Recomp</button>
+            </div>
+
+            <div class="input-group">
+                <h3>Initial Stats</h3>
+                <div class="input-row">
+                    <label>Sex</label>
+                    <div style="display: flex; gap: 1rem;">
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="sex" id="sexMale" value="male" checked>
+                            <span>Male</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="sex" id="sexFemale" value="female">
+                            <span>Female</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Age</label>
+                    <input type="number" id="age" value="35" min="16" max="80">
+                </div>
+                <div class="input-row">
+                    <label>Height (in)</label>
+                    <input type="number" id="height" value="71" min="54" max="84">
+                </div>
+                <div class="input-row">
+                    <label>Weight (lbs)</label>
+                    <input type="number" id="startingWeight" value="198" min="100" max="400">
+                </div>
+                <div class="input-row">
+                    <label>Body Fat %</label>
+                    <input type="number" id="startingBF" value="31.3" min="5" max="40" step="0.1">
+                </div>
+                <div class="input-row">
+                    <label>BMR (calc) <span class="tooltip-icon" onclick="showBMRModal()">ℹ️</span></label>
+                    <span class="value-display" id="bmrDisplay">1850</span>
+                </div>
+                <div class="input-row">
+                    <label>TDEE (calc) <span class="tooltip-icon" onclick="showBMRModal()">ℹ️</span></label>
+                    <span class="value-display" id="tdeeDisplay">2400</span>
+                </div>
+                <div class="input-row">
+                    <label>Experience <span class="tooltip-icon" onclick="showBaseRatesModal()">ℹ️</span></label>
+                    <select id="experience">
+                        <option value="newbie">Newbie</option>
+                        <option value="intermediate">Intermediate</option>
+                        <option value="advanced">Advanced</option>
+                        <option value="elite">Elite</option>
+                    </select>
+                </div>
+                <div class="input-row">
+                    <label>Genetics <span class="tooltip-icon" onclick="showGeneticsModal()">ℹ️</span></label>
+                    <select id="genetics">
+                        <option value="nonresponder">Non-responder</option>
+                        <option value="low">Low Responder</option>
+                        <option value="average" selected>Average Responder</option>
+                        <option value="high">High Responder</option>
+                        <option value="exceptional">Exceptional Responder</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <h3>Nutrition</h3>
+                <div class="input-row">
+                    <label>Calories</label>
+                    <input type="range" id="calories" min="1200" max="8000" value="2450">
+                    <input type="number" id="caloriesValue" value="2450" min="1200" max="8000" style="width: 80px;">
+                </div>
+                <div class="input-row">
+                    <label>Protein (g) <span class="tooltip-icon" onclick="showProteinModal()">ℹ️</span></label>
+                    <input type="range" id="protein" min="50" max="300" value="135">
+                    <input type="number" id="proteinValue" value="135" min="50" max="300" style="width: 80px;">
+                </div>
+                <div class="input-row">
+                    <label>Cheat Days/Month <span class="tooltip-icon" onclick="showCheatDaysModal()">ℹ️</span></label>
+                    <input type="range" id="cheatDays" min="0" max="30" value="1">
+                    <input type="number" id="cheatDaysValue" value="1" min="0" max="30" style="width: 80px;">
+                </div>
+            </div>
+
+            <div class="input-group">
+                <h3>Training</h3>
+                <div class="input-row">
+                    <label>Strength Days/Week <span class="tooltip-icon" onclick="showTrainingFrequencyModal()">ℹ️</span></label>
+                    <input type="range" id="strengthDays" min="0" max="7" value="4">
+                    <input type="number" id="strengthDaysValue" value="4" min="0" max="7" style="width: 80px;">
+                </div>
+                <div class="input-row">
+                    <label>Intensity <span class="tooltip-icon" onclick="showTrainingIntensityModal()">ℹ️</span></label>
+                    <div style="display: flex; gap: 1rem;">
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="intensity" id="intensityLow" value="3">
+                            <span>Low</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="intensity" id="intensityMedium" value="7" checked>
+                            <span>Medium</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="intensity" id="intensityHigh" value="9">
+                            <span>High</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Cardio Hours/Week <span class="tooltip-icon" onclick="showCardioModal()">ℹ️</span></label>
+                    <input type="range" id="cardio" min="0" max="10" step="0.5" value="3">
+                    <input type="number" id="cardioValue" value="3" min="0" max="10" step="0.5" style="width: 80px;">
+                </div>
+                <div class="input-row">
+                    <label>Activity Level <span class="tooltip-icon" onclick="showActivityLevelModal()">ℹ️</span></label>
+                    <select id="activityLevel">
+                        <option value="1.2">Sedentary (desk job, drives everywhere, minimal daily movement)</option>
+                        <option value="1.375" selected>Lightly Active (desk job + regular walking OR active job + minimal exercise)</option>
+                        <option value="1.55">Moderately Active (mix of sitting/standing + some exercise OR active occupation)</option>
+                        <option value="1.725">Very Active (active job + regular exercise OR desk job + intense training)</option>
+                        <option value="1.9">Extremely Active (physical job + regular exercise OR elite athlete training)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <h3>Lifestyle</h3>
+                <div class="input-row">
+                    <label>Sleep Hours <span class="tooltip-icon" onclick="showSleepModal()">ℹ️</span></label>
+                    <input type="range" id="sleep" min="4" max="12" value="8">
+                    <input type="number" id="sleepValue" value="8" min="4" max="12" style="width: 80px;">
+                </div>
+                <div class="input-row">
+                    <label>Stress <span class="tooltip-icon" onclick="showStressModal()">ℹ️</span></label>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="stress" id="stressVeryLow" value="2" checked>
+                            <span>Very Low</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="stress" id="stressLow" value="4">
+                            <span>Low</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="stress" id="stressModerate" value="6">
+                            <span>Moderate</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="stress" id="stressHigh" value="8">
+                            <span>High</span>
+                        </label>
+                        <label style="min-width: auto; display: flex; align-items: center; gap: 0.25rem;">
+                            <input type="radio" name="stress" id="stressChronic" value="10">
+                            <span>Chronic</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="input-row">
+                    <label>Consistency % <span class="tooltip-icon" onclick="showConsistencyModal()">ℹ️</span></label>
+                    <input type="range" id="consistency" min="50" max="100" value="85">
+                    <input type="number" id="consistencyValue" value="85" min="50" max="100" style="width: 80px;">
+                </div>
+            </div>
+        </div>
+
+        <div class="visualization-area">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value" id="currentWeight">180</div>
+                    <div class="metric-label">Weight (lbs)</div>
+                    <div class="metric-change" id="weightChange">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="currentBF">15.0</div>
+                    <div class="metric-label">Body Fat % <span class="tooltip-icon" onclick="showBodyFatModal()">ℹ️</span></div>
+                    <div class="metric-change" id="bfChange">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="currentMuscle">148</div>
+                    <div class="metric-label">Muscle Mass (lbs)</div>
+                    <div class="metric-change" id="muscleChange">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="currentFat">27</div>
+                    <div class="metric-label">Fat Mass (lbs)</div>
+                    <div class="metric-change" id="fatChange">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value" id="calorieBalance">0</div>
+                    <div class="metric-label">Cal Surplus/Deficit</div>
+                    <div class="metric-change" id="calorieBalanceChange">--</div>
+                </div>
+            </div>
+            
+            <!-- Caloric Analysis Section -->
+            <div style="background: white; border-radius: 8px; padding: 1rem; margin-top: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                <h3 style="margin: 0 0 1rem 0; color: #374151; font-size: 1.1rem;">Caloric Analysis</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="metric-card">
+                        <div class="metric-value" id="targetDeficit">-300</div>
+                        <div class="metric-label">Target Deficit/Surplus</div>
+                        <div class="metric-change" style="font-size: 0.75rem; color: #6b7280;">Target - TDEE</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="actualDeficit">-250</div>
+                        <div class="metric-label">Actual Deficit/Surplus</div>
+                        <div class="metric-change" style="font-size: 0.75rem; color: #6b7280;">With cheat days & consistency</div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem;">
+                    <div class="metric-card">
+                        <div class="metric-value" id="targetCalories">2000</div>
+                        <div class="metric-label">Target Calories/Day</div>
+                        <div class="metric-change" style="font-size: 0.75rem; color: #6b7280;">Input setting</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="actualCalories">2050</div>
+                        <div class="metric-label">Actual Calories/Day</div>
+                        <div class="metric-change" style="font-size: 0.75rem; color: #6b7280;">Average with cheat days</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="margin-bottom: 1rem;">
+                <div class="info-section" style="margin: 0;">
+                    <h4>Current Status</h4>
+                    <p id="statusMessage">Ready to start simulation. Adjust your inputs and click Play!</p>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 0.5rem; gap: 1rem;">
+                    <button class="chart-range-btn" data-range="365" onclick="changeChartRange(365)">1 year</button>
+                    <button class="chart-range-btn" data-range="180" onclick="changeChartRange(180)">6 mo</button>
+                    <button class="chart-range-btn active" data-range="90" onclick="changeChartRange(90)">3 mo</button>
+                    <button class="chart-range-btn" data-range="30" onclick="changeChartRange(30)">1 mo</button>
+                </div>
+                <canvas id="progressChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Protein Modal -->
+    <div id="proteinModal" class="modal-overlay" onclick="closeProteinModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeProteinModal()">&times;</button>
+            <h2 class="modal-title">Protein Requirements for Muscle Building</h2>
+            
+            <p>Protein is essential for muscle protein synthesis and acts as a limiting factor in muscle growth. This simulation models research-based protein requirements.</p>
+            
+            <h3>How Protein Affects Muscle Gain:</h3>
+            
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">⚠️ Three-Tier Protein System (Critical)</h4>
+                <p style="margin-bottom: 0;"><strong>Muscle Loss:</strong> &lt;0.36g/lb (below RDA) = Active muscle wasting<br>
+                <strong>Maintenance:</strong> 0.36-0.8g/lb = Prevents loss, zero growth<br>
+                <strong>Growth:</strong> ≥0.8g/lb = Muscle protein synthesis possible</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Protein Category</th>
+                        <th>Per lb Body Weight</th>
+                        <th>Muscle Effect</th>
+                        <th>Example (180 lb person)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>Deficiency</strong></td>
+                        <td>&lt;0.36g/lb</td>
+                        <td><span style="color: #dc2626;">Muscle Loss</span></td>
+                        <td>&lt;65g = -0.02 lbs/day loss</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>Inadequate</strong></td>
+                        <td>0.2-0.36g/lb</td>
+                        <td><span style="color: #d97706;">Severe Loss</span></td>
+                        <td>36-65g = Negative nitrogen balance</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>Maintenance</strong></td>
+                        <td>0.36-0.8g/lb</td>
+                        <td><span style="color: #d97706;">Zero Growth</span></td>
+                        <td>65-144g = Prevents loss only</td>
+                    </tr>
+                    <tr style="background: #f0f9ff;">
+                        <td><strong>Growth Threshold</strong></td>
+                        <td>0.8g/lb</td>
+                        <td><span style="color: #0369a1;">Growth Possible</span></td>
+                        <td>144g = Minimum for muscle building</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Adequate</strong></td>
+                        <td>1.0g/lb</td>
+                        <td><span style="color: #16a34a;">100% (Normal)</span></td>
+                        <td>180g = Full muscle building</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Optimal</strong></td>
+                        <td>1.2g/lb</td>
+                        <td><span style="color: #16a34a;">120% bonus</span></td>
+                        <td>216g = 20% faster gains</td>
+                    </tr>
+                    <tr style="background: #f9fafb;">
+                        <td><strong>Excess</strong></td>
+                        <td>>1.2g/lb</td>
+                        <td><span style="color: #16a34a;">120% (Capped)</span></td>
+                        <td>250g+ = No additional benefit</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Key Points:</h3>
+            <ul>
+                <li><strong>Absolute requirement:</strong> Below 0.8g/lb completely prevents muscle building</li>
+                <li><strong>Dose-response:</strong> More protein improves muscle gains up to 1.2g/lb</li>
+                <li><strong>Diminishing returns:</strong> No benefit beyond 1.2g/lb for muscle building</li>
+                <li><strong>Individual needs:</strong> Older adults and those in caloric deficits may need higher amounts</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Helms et al. (2024). "Protein Requirements for Resistance Training" - <em>Sports Medicine</em><br>
+                • Phillips & Van Loon (2011). "Dietary protein for athletes" - <em>Journal of Sports Sciences</em><br>
+                • Schoenfeld et al. (2018). "How much protein can the body use in a single meal for muscle-building?" - <em>Journal of the International Society of Sports Nutrition</em><br>
+                • Paddon-Jones et al. (2008). "Protein, weight management, and satiety" - <em>American Journal of Clinical Nutrition</em><br>
+                • Nunes et al. (2022). "Protein intake to support muscle mass and function in healthy adults" - <em>Journal of Cachexia, Sarcopenia and Muscle</em><br>
+                • Wolfe (2006). "The underappreciated role of muscle in health and disease" - <em>American Journal of Clinical Nutrition</em><br>
+                • American College of Sports Medicine Position Stand on Nutrition and Athletic Performance
+            </div>
+        </div>
+    </div>
+
+    <!-- Cheat Days Modal -->
+    <div id="cheatDaysModal" class="modal-overlay" onclick="closeCheatDaysModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeCheatDaysModal()">&times;</button>
+            <h2 class="modal-title">Cheat Days Explanation</h2>
+            
+            <p>Cheat days simulate realistic dietary adherence patterns where people occasionally exceed their target calorie intake.</p>
+            
+            <h3>How It Works:</h3>
+            <ol>
+                <li><strong>Monthly Frequency:</strong> Set how many cheat days occur per month (1-30)</li>
+                <li><strong>Daily Probability:</strong> Each day has a random chance of being a cheat day based on: <code>cheatDaysPerMonth ÷ 30</code></li>
+                <li><strong>Caloric Increase:</strong> On cheat days, calories increase by your specified percentage</li>
+            </ol>
+            
+            <h3>Examples:</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Cheat Days/Month</th>
+                        <th>Daily Chance</th>
+                        <th>Target: 2000 cal</th>
+                        <th>Cheat Day @ 75%</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>1 per month</td>
+                        <td>3.3%</td>
+                        <td>2000 calories</td>
+                        <td>3500 calories</td>
+                    </tr>
+                    <tr>
+                        <td>4 per month</td>
+                        <td>13.3%</td>
+                        <td>2000 calories</td>
+                        <td>3500 calories</td>
+                    </tr>
+                    <tr>
+                        <td>15 per month</td>
+                        <td>50%</td>
+                        <td>2000 calories</td>
+                        <td>3500 calories</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Cheat Day Increase Settings:</h3>
+            
+            <div class="input-row" style="margin: 1rem 0; padding: 1rem; background: #f9fafb; border-radius: 6px; border: 1px solid #e5e7eb;">
+                <label style="font-weight: 600; margin-bottom: 0.5rem; display: block;">Cheat Day Calorie Increase %</label>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="range" id="cheatDayIncrease" min="25" max="200" value="75" style="flex: 1;">
+                    <input type="number" id="cheatDayIncreaseValue" value="75" min="25" max="200" style="width: 80px; padding: 0.25rem 0.5rem; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.85rem;">
+                    <span style="font-weight: 600; color: #4f46e5; min-width: 20px;">%</span>
+                </div>
+                <div style="margin-top: 0.5rem; font-size: 0.8rem; color: #6b7280;">
+                    Example: 2000 calories + <span id="cheatDayIncreaseExample">75</span>% = <span id="cheatDayTotal">3500</span> calories
+                </div>
+            </div>
+            
+            <ul>
+                <li><strong>25%:</strong> Mild overeating (2000 → 2500 calories)</li>
+                <li><strong>50%:</strong> Moderate cheat day (2000 → 3000 calories)</li>
+                <li><strong>75%:</strong> Typical cheat day (2000 → 3500 calories) - Default</li>
+                <li><strong>100%:</strong> Major cheat day (2000 → 4000 calories)</li>
+                <li><strong>150%+:</strong> Extreme binge eating (2000 → 5000+ calories)</li>
+            </ul>
+            
+            <p><strong>Impact:</strong> More frequent or larger cheat days will slow weight loss progress or cause weight gain, simulating real-world dietary challenges.</p>
+            
+            <div class="citation">
+                <strong>Research Context:</strong><br>
+                Studies show that people typically underestimate caloric intake by 20-40% and have periodic "off-plan" days. This feature models realistic dietary adherence patterns rather than perfect consistency.
+            </div>
+        </div>
+    </div>
+
+    <!-- Activity Level Modal -->
+    <div id="activityLevelModal" class="modal-overlay" onclick="closeActivityLevelModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeActivityLevelModal()">&times;</button>
+            <h2 class="modal-title">Physical Activity Level (PAL) - Total Lifestyle Energy Expenditure</h2>
+            
+            <p>This simulation uses research-validated Physical Activity Level (PAL) multipliers that capture your <strong>complete energy expenditure</strong> including structured exercise, occupation, and daily lifestyle activities (NEAT - Non-Exercise Activity Thermogenesis).</p>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">🏃‍♂️ PAL Components</h4>
+                <p><strong>PAL includes ALL activity beyond BMR:</strong><br>
+                • <strong>Exercise Activity Thermogenesis (EAT):</strong> Gym, sports, planned exercise<br>
+                • <strong>Non-Exercise Activity Thermogenesis (NEAT):</strong> Occupation, fidgeting, daily movement<br>
+                • <strong>Thermic Effect of Food (TEF):</strong> Energy cost of digesting food</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Activity Level</th>
+                        <th>PAL Multiplier</th>
+                        <th>Total Lifestyle Description</th>
+                        <th>Example Combinations</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Sedentary</strong></td>
+                        <td>1.2</td>
+                        <td>Minimal movement throughout day</td>
+                        <td>Desk job + drives everywhere + minimal fidgeting + no exercise</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Lightly Active</strong></td>
+                        <td>1.375</td>
+                        <td>Some daily movement OR light exercise</td>
+                        <td>Desk job + regular walking/stairs OR Active job + no formal exercise</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Moderately Active</strong></td>
+                        <td>1.55</td>
+                        <td>Active lifestyle with movement throughout day</td>
+                        <td>Standing desk + some exercise OR Teacher/nurse + light exercise</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Very Active</strong></td>
+                        <td>1.725</td>
+                        <td>Highly active occupation OR intense training</td>
+                        <td>Construction worker + gym OR Desk job + serious athlete training</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Extremely Active</strong></td>
+                        <td>1.9</td>
+                        <td>Physical job combined with regular training</td>
+                        <td>Manual laborer + gym training OR Elite athlete with training regimen</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>NEAT: The Hidden Calorie Burner</h3>
+            <p>Non-Exercise Activity Thermogenesis (NEAT) can vary by <strong>up to 2000 calories per day</strong> between individuals and includes:</p>
+            <ul>
+                <li><strong>Occupation:</strong> Office worker vs construction worker (up to 1200 kcal/day difference)</li>
+                <li><strong>Fidgeting & Posture:</strong> Toe-tapping, unconscious movement, standing vs sitting</li>
+                <li><strong>Daily Habits:</strong> Taking stairs, walking vs driving, cleaning, hobbies</li>
+                <li><strong>Individual Differences:</strong> Some people naturally move more throughout the day</li>
+            </ul>
+
+            <p><strong>How to Choose Your PAL:</strong></p>
+            <ul>
+                <li><strong>Consider BOTH occupation AND exercise</strong> - they're additive</li>
+                <li><strong>Think about your entire day</strong> - not just gym time</li>
+                <li><strong>NEAT accounts for 15-30% of TDEE</strong> - often more than formal exercise!</li>
+                <li><strong>Higher PAL = more total daily movement</strong> from all sources</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Levine (2002). "Non-exercise activity thermogenesis (NEAT)" - <em>Best Practice & Research Clinical Endocrinology & Metabolism</em><br>
+                • Levine et al. (2005). "Interindividual variation in posture allocation: possible role in human obesity" - <em>Science</em><br>
+                • Ainsworth et al. (2011). "Compendium of Physical Activities" - <em>Medicine & Science in Sports & Exercise</em><br>
+                • Brooks et al. (2020). "Exercise Physiology: Human Bioenergetics" - Standard PAL classifications<br>
+                • WHO/FAO Expert Consultation on Energy and Protein Requirements - PAL methodology<br>
+                • American College of Sports Medicine Position Stand on Physical Activity Guidelines
+            </div>
+        </div>
+    </div>
+
+    <!-- Genetics Modal -->
+    <div id="geneticsModal" class="modal-overlay" onclick="closeGeneticsModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeGeneticsModal()">&times;</button>
+            <h2 class="modal-title">Genetic Response to Resistance Training</h2>
+            
+            <p>Individual genetic variation creates dramatic differences in muscle-building potential. This simulation models research-documented response categories based on training outcomes.</p>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Response Category</th>
+                        <th>Multiplier</th>
+                        <th>Typical Gains</th>
+                        <th>Research Range</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Non-responder</strong></td>
+                        <td>0.1x</td>
+                        <td>&lt;1% muscle growth</td>
+                        <td>No gains or muscle loss</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Low Responder</strong></td>
+                        <td>0.5x</td>
+                        <td>~5% muscle growth</td>
+                        <td>1-8% gains over 8-12 weeks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Average Responder</strong></td>
+                        <td>1.0x</td>
+                        <td>~10% muscle growth</td>
+                        <td>8-15% gains over 8-12 weeks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>High Responder</strong></td>
+                        <td>2.2x</td>
+                        <td>~22% muscle growth</td>
+                        <td>15-30% gains over 8-12 weeks</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Exceptional Responder</strong></td>
+                        <td>3.5x</td>
+                        <td>~35% muscle growth</td>
+                        <td>30-60% gains over 8-12 weeks</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Key Research Findings:</h3>
+            <ul>
+                <li><strong>Heritability:</strong> ~53% of lean body mass variance is genetic</li>
+                <li><strong>Response Range:</strong> From no change to 60% increases in muscle size</li>
+                <li><strong>Molecular Differences:</strong> High responders show greater ribosome biogenesis</li>
+                <li><strong>Multiple Factors:</strong> Combination of genetic variants affects response</li>
+            </ul>
+            
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #16a34a; margin-top: 0;">🧬 Genetic Mechanisms</h4>
+                <p><strong>Non-responders:</strong> May lack key hypertrophy-promoting gene variants<br>
+                <strong>High responders:</strong> Superior protein synthesis, satellite cell activation<br>
+                <strong>Variation:</strong> 35x difference between extreme responders vs non-responders</p>
+            </div>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Stec et al. (2016). "Ribosome biogenesis may augment resistance training-induced myofiber hypertrophy" - <em>American Journal of Physiology</em><br>
+                • Bamman et al. (2007). "Cluster analysis tests the importance of myogenic gene expression during myofiber hypertrophy" - <em>Journal of Applied Physiology</em><br>
+                • Hubal et al. (2005). "Variability in muscle size and strength gain after unilateral resistance training" - <em>Medicine & Science in Sports & Exercise</em><br>
+                • Davidsen et al. (2011). "High responders to resistance exercise training demonstrate differential regulation of skeletal muscle microRNA" - <em>Journal of Applied Physiology</em><br>
+                • Timmons et al. (2010). "Using molecular classification to predict gains in maximal aerobic capacity following endurance exercise training in humans" - <em>Journal of Applied Physiology</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Body Fat Modal -->
+    <div id="bodyFatModal" class="modal-overlay" onclick="closeBodyFatModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeBodyFatModal()">&times;</button>
+            <h2 class="modal-title">Body Fat Percentage Ranges & Fat Loss Model</h2>
+            
+            <p>This simulation models realistic body fat limits and metabolic adaptation that occurs during fat loss.</p>
+            
+            <h3>Essential Fat Minimums:</h3>
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">⚠️ Critical Minimums</h4>
+                <p style="margin-bottom: 0;"><strong>Males:</strong> 5% body fat (essential for organ function)<br>
+                <strong>Females:</strong> 12% body fat (essential for hormone production & organ function)</p>
+            </div>
+            
+            <h3>Body Fat Categories:</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th>Males</th>
+                        <th>Females</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>Essential Fat</strong></td>
+                        <td>3-5%</td>
+                        <td>8-12%</td>
+                        <td>Minimum for organ function (dangerous below)</td>
+                    </tr>
+                    <tr style="background: #f0f9ff;">
+                        <td><strong>Athletic</strong></td>
+                        <td>6-13%</td>
+                        <td>16-20%</td>
+                        <td>Professional/competitive athletes</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Fitness</strong></td>
+                        <td>14-17%</td>
+                        <td>21-24%</td>
+                        <td>Very fit, visible abs</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>Acceptable</strong></td>
+                        <td>18-24%</td>
+                        <td>25-31%</td>
+                        <td>Healthy range for most people</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>Obese</strong></td>
+                        <td>25%+</td>
+                        <td>32%+</td>
+                        <td>Health risks increase</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Fat Loss Difficulty Model:</h3>
+            <p>The simulation models how fat loss becomes exponentially harder at lower body fat percentages:</p>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Body Fat Level</th>
+                        <th>Fat Loss Rate</th>
+                        <th>Difficulty Multiplier</th>
+                        <th>Explanation</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td>Above 20%</td>
+                        <td>100%</td>
+                        <td>1.0x</td>
+                        <td>Normal fat loss rate</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td>15-20%</td>
+                        <td>71%</td>
+                        <td>0.71x</td>
+                        <td>Slight metabolic adaptation</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td>10-15%</td>
+                        <td>50%</td>
+                        <td>0.5x</td>
+                        <td>Significant adaptation</td>
+                    </tr>
+                    <tr style="background: #fecaca;">
+                        <td>5-10%</td>
+                        <td>25%</td>
+                        <td>0.25x</td>
+                        <td>Severe adaptation</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td>At Essential (5%/12%)</td>
+                        <td>~0%</td>
+                        <td>~0x</td>
+                        <td>Body defends essential fat</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <p><strong>Mathematical Model:</strong> <code>Difficulty = 0.5^((20 - currentBF%) / 5)</code></p>
+            
+            <h3>Why This Happens:</h3>
+            <ul>
+                <li><strong>Hormonal Changes:</strong> Leptin decreases, cortisol increases</li>
+                <li><strong>Metabolic Efficiency:</strong> Body becomes more efficient at conserving energy</li>
+                <li><strong>NEAT Reduction:</strong> Non-exercise activity thermogenesis decreases</li>
+                <li><strong>Survival Mechanism:</strong> Body protects essential fat stores</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Dulloo & Montani (2015). "Pathways from dieting to weight regain" - <em>American Journal of Physiology</em><br>
+                • Rosenbaum et al. (2008). "Long-term persistence of adaptive thermogenesis" - <em>American Journal of Clinical Nutrition</em><br>
+                • American Council on Exercise Body Fat Categorization Standards<br>
+                • Hall & Guo (2017). "Obesity Energetics: Body Weight Regulation" - <em>Annual Review of Nutrition</em><br>
+                • Müller et al. (2018). "Metabolic adaptation to caloric restriction" - <em>Molecular Metabolism</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- BMR/TDEE Modal -->
+    <div id="bmrModal" class="modal-overlay" onclick="closeBMRModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeBMRModal()">&times;</button>
+            <h2 class="modal-title">BMR & TDEE Calculations</h2>
+            
+            <p>This simulation uses scientifically validated equations to calculate your metabolism and daily energy expenditure.</p>
+            
+            <h3>Basal Metabolic Rate (BMR):</h3>
+            <p><strong>BMR</strong> represents the calories your body burns at complete rest for basic physiological functions (breathing, circulation, cell production, nutrient processing, protein synthesis).</p>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">🧮 Mifflin-St Jeor Equation (Used in This Simulation)</h4>
+                <p style="margin-bottom: 0;"><strong>Males:</strong> BMR = 10 × weight(kg) + 6.25 × height(cm) - 5 × age + 5<br>
+                <strong>Females:</strong> BMR = 10 × weight(kg) + 6.25 × height(cm) - 5 × age - 161</p>
+            </div>
+            
+            <h3>Total Daily Energy Expenditure (TDEE):</h3>
+            <p><strong>TDEE</strong> is your total daily calorie burn including all activities and exercise.</p>
+            
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #16a34a; margin-top: 0;">🔄 TDEE Calculation</h4>
+                <p style="margin-bottom: 0;"><strong>TDEE = BMR × Physical Activity Level (PAL)</strong></p>
+            </div>
+            
+            <h3>TDEE Components:</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Component</th>
+                        <th>% of TDEE</th>
+                        <th>Description</th>
+                        <th>Examples</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>BMR/RMR</strong></td>
+                        <td>60-75%</td>
+                        <td>Basic metabolic functions</td>
+                        <td>Breathing, circulation, cell repair</td>
+                    </tr>
+                    <tr>
+                        <td><strong>TEF</strong></td>
+                        <td>8-15%</td>
+                        <td>Thermic Effect of Food</td>
+                        <td>Digesting, absorbing nutrients</td>
+                    </tr>
+                    <tr>
+                        <td><strong>EAT</strong></td>
+                        <td>15-30%</td>
+                        <td>Exercise Activity Thermogenesis</td>
+                        <td>Planned exercise, sports</td>
+                    </tr>
+                    <tr>
+                        <td><strong>NEAT</strong></td>
+                        <td>15-30%</td>
+                        <td>Non-Exercise Activity Thermogenesis</td>
+                        <td>Walking, fidgeting, posture</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Protein's Thermogenic Effect (TEF):</h3>
+            <p>This simulation models the higher energy cost of digesting protein compared to carbs and fats.</p>
+            
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #16a34a; margin-top: 0;">🔥 Enhanced TEF Calculation</h4>
+                <p style="margin-bottom: 0;"><strong>Protein TEF:</strong> 20-30% of calories burned during digestion<br>
+                <strong>Carbs/Fats TEF:</strong> 5-10% of calories burned during digestion<br>
+                <strong>Result:</strong> Higher protein intake = effectively lower net calorie intake</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Protein Level</th>
+                        <th>TEF Effect</th>
+                        <th>Example (2000 cal)</th>
+                        <th>Net Calories</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>Low (15%)</strong></td>
+                        <td>~8% baseline TEF</td>
+                        <td>150g protein, 600 cal from protein</td>
+                        <td>~1840 net calories</td>
+                    </tr>
+                    <tr style="background: #f0f9ff;">
+                        <td><strong>Moderate (25%)</strong></td>
+                        <td>~11% enhanced TEF</td>
+                        <td>250g protein, 1000 cal from protein</td>
+                        <td>~1780 net calories</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>High (35%)</strong></td>
+                        <td>~14% enhanced TEF</td>
+                        <td>350g protein, 1400 cal from protein</td>
+                        <td>~1720 net calories</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <p><strong>This means:</strong> Eating 2000 calories with 350g protein vs 150g protein results in ~120 fewer net calories absorbed, equivalent to a 30-minute walk.</p>
+            
+            <h3>Why Mifflin-St Jeor?</h3>
+            <ul>
+                <li><strong>Most Accurate:</strong> Studies show it's within ±10% for 78% of people</li>
+                <li><strong>Widely Validated:</strong> Tested across diverse populations</li>
+                <li><strong>Clinical Standard:</strong> Recommended by American Dietetic Association</li>
+                <li><strong>Simple Inputs:</strong> Uses only weight, height, age, sex</li>
+            </ul>
+            
+            <h3>Alternative BMR Equations (Not Used Here):</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Equation</th>
+                        <th>Year</th>
+                        <th>Accuracy</th>
+                        <th>Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Mifflin-St Jeor</strong></td>
+                        <td>1990</td>
+                        <td>Most accurate</td>
+                        <td>Used in this simulation</td>
+                    </tr>
+                    <tr>
+                        <td>Harris-Benedict (Revised)</td>
+                        <td>1984</td>
+                        <td>Good</td>
+                        <td>Slightly overestimates for obese</td>
+                    </tr>
+                    <tr>
+                        <td>Katch-McArdle</td>
+                        <td>Various</td>
+                        <td>Good for lean</td>
+                        <td>Requires body fat % measurement</td>
+                    </tr>
+                    <tr>
+                        <td>Harris-Benedict (Original)</td>
+                        <td>1919</td>
+                        <td>Overestimates</td>
+                        <td>Based on smaller 1919 population</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Real-Time Updates:</h3>
+            <p>In this simulation, BMR and TDEE update dynamically as:</p>
+            <ul>
+                <li><strong>Weight changes:</strong> Higher weight = higher BMR</li>
+                <li><strong>Body composition changes:</strong> More muscle = higher BMR</li>
+                <li><strong>Activity level changes:</strong> Different PAL multiplier</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Mifflin et al. (1990). "A new predictive equation for resting energy expenditure" - <em>American Journal of Clinical Nutrition</em><br>
+                • Frankenfield et al. (2005). "Comparison of predictive equations for resting metabolic rate" - <em>Journal of the American Dietetic Association</em><br>
+                • Levine (2004). "Non-Exercise Activity Thermogenesis (NEAT)" - <em>American Journal of Physiology</em><br>
+                • Westerterp (2013). "Physical activity and human energy expenditure" - <em>Current Opinion in Clinical Nutrition</em><br>
+                • Tappy (1996). "Thermic effect of food and sympathetic nervous system activity" - <em>Reproduction Nutrition Development</em><br>
+                • Westerterp (2004). "Diet induced thermogenesis" - <em>Nutrition & Metabolism</em><br>
+                • Halton & Hu (2004). "The effects of high protein diets on thermogenesis" - <em>Journal of the American College of Nutrition</em><br>
+                • American Dietetic Association Position Stand on Weight Management (2009)<br>
+                • Cunningham (1991). "Body composition as a determinant of energy expenditure" - <em>American Journal of Clinical Nutrition</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Training Frequency Modal -->
+    <div id="trainingFrequencyModal" class="modal-overlay" onclick="closeTrainingFrequencyModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeTrainingFrequencyModal()">&times;</button>
+            <h2 class="modal-title">Training Frequency for Muscle Growth</h2>
+            
+            <p>Research shows diminishing returns for training frequency - more isn't always better when it comes to muscle growth.</p>
+            
+            <h3>Key Research Findings:</h3>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">📊 Meta-Analysis Results</h4>
+                <p style="margin-bottom: 0;"><strong>Schoenfeld et al. (2016):</strong> Training muscle groups twice per week produces superior hypertrophy compared to once per week<br>
+                <strong>Grgic et al. (2018):</strong> When volume is equated, frequency differences (1 vs 2 vs 3+ days/week) have minimal impact on muscle growth</p>
+            </div>
+            
+            <h3>Frequency Effects on Muscle Growth:</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Days per Week</th>
+                        <th>Effectiveness</th>
+                        <th>Research Evidence</th>
+                        <th>Practical Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>0 Days</strong></td>
+                        <td>0% muscle growth</td>
+                        <td>No stimulus = no adaptation</td>
+                        <td>Complete detraining occurs</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>1 Day</strong></td>
+                        <td>~70% effectiveness</td>
+                        <td>Inferior to higher frequencies</td>
+                        <td>Minimal effective dose, suboptimal</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>2 Days</strong></td>
+                        <td>100% effectiveness</td>
+                        <td>Optimal baseline for muscle growth</td>
+                        <td>Evidence-based sweet spot</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>3 Days</strong></td>
+                        <td>~110% effectiveness</td>
+                        <td>Small additional benefit</td>
+                        <td>Marginal improvement over 2 days</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>4 Days</strong></td>
+                        <td>~115% effectiveness</td>
+                        <td>Peak effectiveness for most</td>
+                        <td>Optimal stimulus-to-fatigue ratio</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>5 Days</strong></td>
+                        <td>~110% effectiveness</td>
+                        <td>Fatigue accumulation begins</td>
+                        <td>Requires careful volume management</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>6 Days</strong></td>
+                        <td>~100% effectiveness</td>
+                        <td>Back to 2-day effectiveness</td>
+                        <td>High overreaching risk</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>7 Days</strong></td>
+                        <td>~90% effectiveness</td>
+                        <td>Overtraining syndrome risk</td>
+                        <td>Daily stress without recovery</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Why Diminishing Returns + Overtraining Risk?</h3>
+            <ul>
+                <li><strong>Recovery Limitations:</strong> Muscle protein synthesis peaks ~24-48 hours post-exercise</li>
+                <li><strong>Volume Distribution:</strong> Same weekly volume spread over more days doesn't increase total stimulus</li>
+                <li><strong>Fatigue Accumulation:</strong> Higher frequencies can impair workout quality</li>
+                <li><strong>Overreaching Risk:</strong> 5+ days/week without adequate rest increases overreaching risk</li>
+                <li><strong>Hormonal Disruption:</strong> Chronic training stress impairs testosterone, growth hormone, IGF-1</li>
+                <li><strong>Individual Variation:</strong> Recovery capacity varies between individuals</li>
+            </ul>
+            
+            <h3>Practical Recommendations:</h3>
+            <ul>
+                <li><strong>Beginners:</strong> 2-3 days per week provides optimal stimulus-to-fatigue ratio</li>
+                <li><strong>Advanced:</strong> May benefit from slightly higher frequencies (3-4 days) due to adaptation</li>
+                <li><strong>Recovery Focus:</strong> 48-72 hours between sessions for same muscle groups</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Schoenfeld et al. (2016). "Effects of Resistance Training Frequency on Measures of Muscle Hypertrophy" - <em>Sports Medicine</em><br>
+                • Grgic et al. (2018). "How many times per week should a muscle be trained to maximize muscle hypertrophy?" - <em>Journal of Sports Sciences</em><br>
+                • Ralston et al. (2017). "The Effect of Weekly Set Volume on Strength Gain" - <em>Sports Medicine</em><br>
+                • Dankel et al. (2017). "Frequency: The Overlooked Resistance Training Variable" - <em>Sports Medicine</em><br>
+                • Helms et al. (2018). "Training frequency for maximal muscle hypertrophy" - <em>Sports Medicine Open</em><br>
+                • Meeusen et al. (2013). "Prevention, diagnosis, and treatment of the overtraining syndrome" - <em>Medicine & Science in Sports & Exercise</em><br>
+                • Kreider et al. (1998). "Overtraining in sport: Terms, definitions, and prevalence" - <em>Exercise and Sport Sciences Reviews</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Training Intensity Modal -->
+    <div id="trainingIntensityModal" class="modal-overlay" onclick="closeTrainingIntensityModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeTrainingIntensityModal()">&times;</button>
+            <h2 class="modal-title">Training Intensity for Muscle Growth</h2>
+            
+            <p>Research reveals that training intensity has a minimum effective threshold - low intensity resistance training produces minimal muscle growth regardless of volume.</p>
+            
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">⚠️ Minimum Effective Dose</h4>
+                <p style="margin-bottom: 0;"><strong>Low Intensity (≤50% 1RM):</strong> Produces minimal hypertrophy even with high volume<br>
+                <strong>Moderate+ Intensity (≥65% 1RM):</strong> Required for meaningful muscle growth</p>
+            </div>
+            
+            <h3>Intensity Classifications:</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Intensity Level</th>
+                        <th>% 1RM</th>
+                        <th>Rep Range</th>
+                        <th>Hypertrophy Effect</th>
+                        <th>RPE/RIR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>Very Low</strong></td>
+                        <td>&lt;50% 1RM</td>
+                        <td>&gt;20 reps</td>
+                        <td>~10% effectiveness</td>
+                        <td>RPE 4-6, RIR 4+</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>Low</strong></td>
+                        <td>50-65% 1RM</td>
+                        <td>15-20 reps</td>
+                        <td>~40% effectiveness</td>
+                        <td>RPE 6-7, RIR 2-3</td>
+                    </tr>
+                    <tr style="background: #f0f9ff;">
+                        <td><strong>Moderate</strong></td>
+                        <td>65-80% 1RM</td>
+                        <td>8-15 reps</td>
+                        <td>~80% effectiveness</td>
+                        <td>RPE 7-8, RIR 1-2</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>High</strong></td>
+                        <td>80-90% 1RM</td>
+                        <td>3-8 reps</td>
+                        <td>100% effectiveness</td>
+                        <td>RPE 8-9, RIR 0-1</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Very High</strong></td>
+                        <td>&gt;90% 1RM</td>
+                        <td>1-3 reps</td>
+                        <td>100% effectiveness</td>
+                        <td>RPE 9-10, RIR 0</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Key Research Findings:</h3>
+            
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #16a34a; margin-top: 0;">🔬 Meta-Analysis Results</h4>
+                <p style="margin-bottom: 0;"><strong>Lopez et al. (2021):</strong> Muscle hypertrophy gains are similar across intensities when trained to failure<br>
+                <strong>Schoenfeld et al. (2017):</strong> Rep ranges of 6-20 produce similar hypertrophy when volume is equated and sets taken to failure</p>
+            </div>
+            
+            <h3>Intensity vs. Other Factors:</h3>
+            <ul>
+                <li><strong>Volume:</strong> More important than intensity for hypertrophy (when intensity ≥65% 1RM)</li>
+                <li><strong>Proximity to Failure:</strong> Training closer to failure improves hypertrophy regardless of load</li>
+                <li><strong>Strength vs. Hypertrophy:</strong> High intensities (≥85% 1RM) better for strength; moderate intensities optimal for hypertrophy</li>
+                <li><strong>Fatigue Management:</strong> Lower intensities allow higher volumes but require training to failure</li>
+            </ul>
+            
+            <h3>Practical Applications:</h3>
+            <ul>
+                <li><strong>Minimum Threshold:</strong> Train at ≥65% 1RM or ~8-15 rep range for meaningful hypertrophy</li>
+                <li><strong>Sweet Spot:</strong> 70-85% 1RM (6-12 reps) balances hypertrophy stimulus with fatigue management</li>
+                <li><strong>Periodization:</strong> Vary intensity ranges throughout training cycles</li>
+                <li><strong>Individual Tolerance:</strong> Some respond better to higher vs. lower intensities</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Lopez et al. (2021). "Resistance training load effects on muscle hypertrophy" - <em>Medicine & Science in Sports & Exercise</em><br>
+                • Schoenfeld et al. (2017). "Strength and hypertrophy adaptations between low- vs. high-load resistance training" - <em>Journal of Strength & Conditioning Research</em><br>
+                • Figueiredo et al. (2018). "Volume for muscle hypertrophy and strength" - <em>Sports Medicine</em><br>
+                • Helms et al. (2018). "Application of the repetition continuum" - <em>Sports Medicine</em><br>
+                • Ralston et al. (2017). "The effect of weekly set volume on strength gain" - <em>Sports Medicine</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cardio Modal -->
+    <div id="cardioModal" class="modal-overlay" onclick="closeCardioModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeCardioModal()">&times;</button>
+            <h2 class="modal-title">Cardiovascular Exercise: Calorie Expenditure & Muscle Growth Effects</h2>
+            
+            <p>This simulation models two key effects of cardiovascular exercise: calorie expenditure and potential interference with muscle growth.</p>
+            
+            <h3>Calorie Expenditure (TDEE Impact):</h3>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">🔥 METs-Based Calculation</h4>
+                <p style="margin-bottom: 0;"><strong>Formula:</strong> Calories = Body Weight (kg) × 10 METs × Hours<br>
+                <strong>Assumption:</strong> Moderate-intensity cardio (10 METs) - running 6 mph, cycling 12-14 mph, swimming moderate pace</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Hours/Week</th>
+                        <th>Daily Calories (180 lb person)</th>
+                        <th>Weekly Calories</th>
+                        <th>Intensity Examples</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>1 hour</strong></td>
+                        <td>~115 calories/day</td>
+                        <td>~815 calories</td>
+                        <td>Light recovery jog, easy swim</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>3 hours</strong></td>
+                        <td>~350 calories/day</td>
+                        <td>~2,450 calories</td>
+                        <td>Moderate running, cycling, swimming</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>6 hours</strong></td>
+                        <td>~700 calories/day</td>
+                        <td>~4,900 calories</td>
+                        <td>Serious endurance training</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>8+ hours</strong></td>
+                        <td>~930+ calories/day</td>
+                        <td>~6,500+ calories</td>
+                        <td>Elite endurance athlete volume</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Interference Effect on Muscle Growth:</h3>
+            
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">⚠️ Concurrent Training Research</h4>
+                <p style="margin-bottom: 0;"><strong>Key Finding:</strong> Recent meta-analyses show minimal interference when cardio volume is reasonable<br>
+                <strong>Critical Threshold:</strong> Problems arise primarily above ~6 hours/week of moderate-intensity cardio</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Cardio Volume</th>
+                        <th>Muscle Growth Impact</th>
+                        <th>Research Evidence</th>
+                        <th>Practical Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>0-3 hours/week</strong></td>
+                        <td>~2% reduction</td>
+                        <td>Minimal interference</td>
+                        <td>May even enhance recovery</td>
+                    </tr>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>3-6 hours/week</strong></td>
+                        <td>~5% reduction</td>
+                        <td>Small interference</td>
+                        <td>Still compatible with muscle growth</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>6-8 hours/week</strong></td>
+                        <td>~10% reduction</td>
+                        <td>Moderate interference</td>
+                        <td>Volume management becomes critical</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>8+ hours/week</strong></td>
+                        <td>~15% reduction</td>
+                        <td>Significant interference</td>
+                        <td>High-volume endurance training</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Key Research Findings:</h3>
+            
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #16a34a; margin-top: 0;">🔬 Meta-Analysis Updates</h4>
+                <p style="margin-bottom: 0;"><strong>Murach & Bagley (2016):</strong> Concurrent training does not compromise muscle hypertrophy when volume is reasonable<br>
+                <strong>Schumann et al. (2022):</strong> Interference effect primarily affects explosive strength, not muscle size</p>
+            </div>
+            
+            <h3>Mechanisms of Interference:</h3>
+            <ul>
+                <li><strong>AMPK vs. mTOR:</strong> Cardio activates AMPK (catabolic), resistance training activates mTOR (anabolic)</li>
+                <li><strong>Glycogen Depletion:</strong> High-volume cardio can impair resistance training performance</li>
+                <li><strong>Fatigue Accumulation:</strong> Excessive cardio reduces workout quality</li>
+                <li><strong>Recovery Competition:</strong> Both modalities compete for recovery resources</li>
+            </ul>
+            
+            <h3>Optimization Strategies:</h3>
+            <ul>
+                <li><strong>Timing:</strong> Separate cardio and resistance training by 3+ hours when possible</li>
+                <li><strong>Prioritization:</strong> Do resistance training first if same-session concurrent training</li>
+                <li><strong>Intensity Distribution:</strong> Mix low-intensity steady state with high-intensity intervals</li>
+                <li><strong>Progressive Overload:</strong> Gradually increase cardio volume rather than dramatic increases</li>
+            </ul>
+            
+            <h3>METs Values for Common Activities:</h3>
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Activity</th>
+                        <th>METs</th>
+                        <th>Intensity</th>
+                        <th>Example Pace</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Walking</td>
+                        <td>3-5 METs</td>
+                        <td>Light-Moderate</td>
+                        <td>3-4 mph</td>
+                    </tr>
+                    <tr>
+                        <td>Cycling</td>
+                        <td>6-12 METs</td>
+                        <td>Moderate-Vigorous</td>
+                        <td>12-16 mph</td>
+                    </tr>
+                    <tr>
+                        <td>Running</td>
+                        <td>8-15 METs</td>
+                        <td>Vigorous-High</td>
+                        <td>6-9 mph</td>
+                    </tr>
+                    <tr>
+                        <td>Swimming</td>
+                        <td>6-11 METs</td>
+                        <td>Moderate-Vigorous</td>
+                        <td>Various strokes</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Research on Protein Deficiency and Muscle Loss:</h3>
+            
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">💀 Negative Nitrogen Balance</h4>
+                <p style="margin-bottom: 0;"><strong>RDA (0.36g/lb):</strong> Minimum to prevent muscle wasting in sedentary adults<br>
+                <strong>Below RDA:</strong> Negative nitrogen balance leads to muscle protein breakdown exceeding synthesis<br>
+                <strong>Research finding:</strong> Even 10 days of protein RDA resulted in negative nitrogen balance in older adults</p>
+            </div>
+            
+            <h3>Mechanisms of Muscle Loss:</h3>
+            <ul>
+                <li><strong>Negative Nitrogen Balance:</strong> Protein breakdown exceeds protein synthesis</li>
+                <li><strong>Muscle Protein Breakdown (MPB):</strong> Accelerated when amino acids are insufficient</li>
+                <li><strong>Inadequate MPS:</strong> Muscle protein synthesis cannot be stimulated without adequate amino acids</li>
+                <li><strong>Progressive Sarcopenia:</strong> Chronic protein deficiency leads to muscle wasting over time</li>
+            </ul>
+            
+            <h3>Key Research Insights:</h3>
+            <ul>
+                <li><strong>RDA Inadequacy:</strong> Current RDA (0.8g/kg = 0.36g/lb) may be insufficient for optimal muscle health</li>
+                <li><strong>Exercise Increases Needs:</strong> Resistance training increases protein requirements to 1.6-2.2g/kg (0.7-1.0g/lb)</li>
+                <li><strong>Muscle Loss Rate:</strong> Protein-deficient individuals can lose 1-2% muscle mass per month</li>
+                <li><strong>Age Factor:</strong> Older adults have higher protein needs due to anabolic resistance</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Ainsworth et al. (2011). "Compendium of Physical Activities" - <em>Medicine & Science in Sports & Exercise</em><br>
+                • Murach & Bagley (2016). "Skeletal muscle hypertrophy with concurrent exercise training" - <em>Exercise and Sport Sciences Reviews</em><br>
+                • Schumann et al. (2022). "Compatibility of concurrent aerobic and strength training" - <em>Sports Medicine</em><br>
+                • Wilson et al. (2012). "Concurrent training: a meta-analysis examining interference" - <em>Journal of Strength & Conditioning Research</em><br>
+                • Fyfe et al. (2014). "Interference between concurrent resistance and endurance exercise" - <em>Sports Medicine</em><br>
+                • Leveritt et al. (1999). "Concurrent strength and endurance training" - <em>Sports Medicine</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sleep Modal -->
+    <div id="sleepModal" class="modal-overlay" onclick="closeSleepModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeSleepModal()">&times;</button>
+            <h2 class="modal-title">Sleep: Critical for Muscle Growth & Fat Loss</h2>
+            
+            <p>Sleep is one of the most powerful, yet underestimated factors affecting body composition. Research shows sleep directly impacts muscle protein synthesis and fat loss effectiveness.</p>
+            
+            <h3>Sleep & Muscle Growth:</h3>
+            
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">💤 Critical Research Finding</h4>
+                <p style="margin-bottom: 0;"><strong>Acute sleep deprivation reduces muscle protein synthesis by 18%</strong><br>
+                <strong>Hormonal Impact:</strong> 21% increase in cortisol, 24% decrease in testosterone<br>
+                <strong>Chronic sleep loss is a potent catabolic stressor</strong></p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Sleep Duration</th>
+                        <th>Muscle Growth Impact</th>
+                        <th>Hormonal Status</th>
+                        <th>Recovery Quality</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>8+ hours</strong></td>
+                        <td>100% effectiveness</td>
+                        <td>Optimal hormone production</td>
+                        <td>Complete recovery</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>7-8 hours</strong></td>
+                        <td>85% effectiveness</td>
+                        <td>Slightly reduced GH, IGF-1</td>
+                        <td>Good recovery</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>6-7 hours</strong></td>
+                        <td>65% effectiveness</td>
+                        <td>Elevated cortisol, reduced testosterone</td>
+                        <td>Impaired recovery</td>
+                    </tr>
+                    <tr style="background: #fecaca;">
+                        <td><strong>5-6 hours</strong></td>
+                        <td>45% effectiveness</td>
+                        <td>Severely disrupted hormone profile</td>
+                        <td>Poor recovery</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>&lt;5 hours</strong></td>
+                        <td>25% effectiveness</td>
+                        <td>Chronic catabolic state</td>
+                        <td>Inadequate recovery</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Sleep & Fat Loss:</h3>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">📊 Diet Study Results</h4>
+                <p style="margin-bottom: 0;"><strong>Short sleep (5.5h) vs Normal sleep (8.5h) during caloric restriction:</strong><br>
+                • <strong>55% lower fat loss</strong> in sleep-deprived group<br>
+                • <strong>60% higher muscle loss</strong> in sleep-deprived group<br>
+                • Same total weight loss, but completely different body composition</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Sleep Duration</th>
+                        <th>Fat Loss Effectiveness</th>
+                        <th>Muscle Preservation</th>
+                        <th>Metabolic Impact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>8+ hours</strong></td>
+                        <td>100% fat loss</td>
+                        <td>Maximum muscle preservation</td>
+                        <td>Optimal metabolism</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>7-8 hours</strong></td>
+                        <td>85% fat loss</td>
+                        <td>Good muscle preservation</td>
+                        <td>Slightly reduced metabolism</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>6-7 hours</strong></td>
+                        <td>70% fat loss</td>
+                        <td>Moderate muscle loss</td>
+                        <td>Reduced metabolic rate</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>&lt;6 hours</strong></td>
+                        <td>45% fat loss</td>
+                        <td>Preferential muscle loss</td>
+                        <td>Severely impaired metabolism</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Biological Mechanisms:</h3>
+            <ul>
+                <li><strong>Growth Hormone:</strong> 70% of daily GH released during deep sleep</li>
+                <li><strong>Muscle Protein Synthesis:</strong> Peak rates occur during sleep</li>
+                <li><strong>Cortisol Regulation:</strong> Sleep deprivation disrupts cortisol circadian rhythm</li>
+                <li><strong>Testosterone:</strong> Sleep restriction reduces testosterone production</li>
+                <li><strong>Insulin Sensitivity:</strong> Sleep loss causes insulin resistance</li>
+                <li><strong>Appetite Hormones:</strong> Disrupted leptin and ghrelin production</li>
+            </ul>
+            
+            <h3>Sleep Quality Factors:</h3>
+            <ul>
+                <li><strong>Sleep Duration:</strong> 7-9 hours for most adults</li>
+                <li><strong>Sleep Timing:</strong> Consistent sleep/wake schedule</li>
+                <li><strong>Deep Sleep:</strong> Critical for recovery and GH release</li>
+                <li><strong>REM Sleep:</strong> Important for cognitive recovery</li>
+                <li><strong>Sleep Efficiency:</strong> Time asleep / time in bed</li>
+            </ul>
+            
+            <h3>Optimization Strategies:</h3>
+            <ul>
+                <li><strong>Sleep Hygiene:</strong> Cool, dark, quiet environment</li>
+                <li><strong>Consistent Schedule:</strong> Same bedtime/wake time daily</li>
+                <li><strong>Pre-Sleep Routine:</strong> 1-hour wind-down period</li>
+                <li><strong>Limit Blue Light:</strong> Avoid screens 1-2 hours before bed</li>
+                <li><strong>Temperature:</strong> Keep room 65-68°F (18-20°C)</li>
+                <li><strong>Exercise Timing:</strong> Finish workouts 3+ hours before bed</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Lamon et al. (2021). "The effect of acute sleep deprivation on skeletal muscle protein synthesis" - <em>Physiological Reports</em><br>
+                • Nedeltcheva et al. (2010). "Insufficient sleep undermines dietary efforts to reduce adiposity" - <em>Annals of Internal Medicine</em><br>
+                • Dattilo et al. (2011). "Sleep and muscle recovery: endocrinological and molecular basis" - <em>Medical Hypotheses</em><br>
+                • Leproult & Van Cauter (2011). "Role of sleep and sleep loss in hormonal release and metabolism" - <em>Endocrine Development</em><br>
+                • Morselli et al. (2010). "Role of sleep duration in the regulation of glucose metabolism and appetite" - <em>Best Practice & Research Clinical Endocrinology</em><br>
+                • Van Cauter et al. (2008). "Metabolic consequences of sleep and sleep loss" - <em>Sleep Medicine</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stress Modal -->
+    <div id="stressModal" class="modal-overlay" onclick="closeStressModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeStressModal()">&times;</button>
+            <h2 class="modal-title">Chronic Stress: Body Composition Saboteur</h2>
+            
+            <p>Chronic stress is one of the most underestimated barriers to achieving optimal body composition. Research shows stress directly sabotages both muscle growth and fat loss through hormonal disruption.</p>
+            
+            <h3>Stress & Muscle Growth:</h3>
+            
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #dc2626; margin-top: 0;">⚠️ Hormonal Warfare</h4>
+                <p style="margin-bottom: 0;"><strong>Chronic stress creates a catabolic hormonal environment:</strong><br>
+                • <strong>Elevated cortisol</strong> promotes muscle protein breakdown<br>
+                • <strong>Reduced testosterone</strong> (up to 24% decrease)<br>
+                • <strong>Impaired growth hormone</strong> and IGF-1 production</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Stress Level</th>
+                        <th>Muscle Growth Impact</th>
+                        <th>Cortisol Status</th>
+                        <th>Recovery Ability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Very Low (2)</strong></td>
+                        <td>100% effectiveness</td>
+                        <td>Normal cortisol rhythm</td>
+                        <td>Optimal recovery</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>Low (4)</strong></td>
+                        <td>90% effectiveness</td>
+                        <td>Slightly elevated cortisol</td>
+                        <td>Good recovery</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>Moderate (6)</strong></td>
+                        <td>75% effectiveness</td>
+                        <td>Chronically elevated cortisol</td>
+                        <td>Impaired recovery</td>
+                    </tr>
+                    <tr style="background: #fecaca;">
+                        <td><strong>High (8)</strong></td>
+                        <td>60% effectiveness</td>
+                        <td>Severely elevated cortisol</td>
+                        <td>Poor recovery</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>Chronic (10)</strong></td>
+                        <td>40% effectiveness</td>
+                        <td>Dysregulated HPA axis</td>
+                        <td>Inadequate recovery</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Stress & Fat Storage:</h3>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">🫃 Visceral Fat Accumulation</h4>
+                <p style="margin-bottom: 0;"><strong>Research consistently shows stress promotes abdominal fat storage:</strong><br>
+                • <strong>Cortisol increases appetite</strong> for high-calorie foods<br>
+                • <strong>Preferential storage</strong> in visceral (abdominal) area<br>
+                • <strong>Abdominal fat has more cortisol receptors</strong> than subcutaneous fat</p>
+            </div>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Stress Level</th>
+                        <th>Fat Storage Rate</th>
+                        <th>Storage Location</th>
+                        <th>Metabolic Impact</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>Very Low (2)</strong></td>
+                        <td>Normal storage rate</td>
+                        <td>Even distribution</td>
+                        <td>Healthy metabolism</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>Low (4)</strong></td>
+                        <td>10% increased storage</td>
+                        <td>Slight abdominal preference</td>
+                        <td>Minimal metabolic impact</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>Moderate (6)</strong></td>
+                        <td>25% increased storage</td>
+                        <td>Moderate visceral accumulation</td>
+                        <td>Reduced insulin sensitivity</td>
+                    </tr>
+                    <tr style="background: #fecaca;">
+                        <td><strong>High (8)</strong></td>
+                        <td>35% increased storage</td>
+                        <td>Preferential visceral storage</td>
+                        <td>Significant metabolic impact</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>Chronic (10)</strong></td>
+                        <td>40% increased storage</td>
+                        <td>Severe visceral accumulation</td>
+                        <td>Metabolic dysfunction risk</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Biological Mechanisms:</h3>
+            <ul>
+                <li><strong>HPA Axis Activation:</strong> Stress activates hypothalamic-pituitary-adrenal axis</li>
+                <li><strong>Cortisol Elevation:</strong> Chronic cortisol promotes catabolism</li>
+                <li><strong>Testosterone Suppression:</strong> High cortisol inhibits testosterone production</li>
+                <li><strong>Insulin Resistance:</strong> Cortisol impairs glucose metabolism</li>
+                <li><strong>Appetite Stimulation:</strong> Cortisol increases cravings for calorie-dense foods</li>
+                <li><strong>Fat Distribution:</strong> Visceral fat has higher cortisol receptor density</li>
+            </ul>
+            
+            <h3>Types of Stress:</h3>
+            <ul>
+                <li><strong>Physical Stress:</strong> Overtraining, illness, injury</li>
+                <li><strong>Psychological Stress:</strong> Work, relationships, financial pressure</li>
+                <li><strong>Environmental Stress:</strong> Noise, pollution, temperature extremes</li>
+                <li><strong>Nutritional Stress:</strong> Caloric restriction, nutrient deficiencies</li>
+                <li><strong>Sleep Stress:</strong> Sleep deprivation, irregular sleep patterns</li>
+            </ul>
+            
+            <h3>Stress Management Strategies:</h3>
+            <ul>
+                <li><strong>Meditation/Mindfulness:</strong> 10-20 minutes daily practice</li>
+                <li><strong>Regular Exercise:</strong> Moderate intensity, avoid overtraining</li>
+                <li><strong>Social Support:</strong> Strong relationships buffer stress impact</li>
+                <li><strong>Time Management:</strong> Prioritization and delegation</li>
+                <li><strong>Deep Breathing:</strong> Activates parasympathetic nervous system</li>
+                <li><strong>Nature Exposure:</strong> Green spaces reduce cortisol levels</li>
+                <li><strong>Professional Help:</strong> Therapy for chronic stress management</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Epel et al. (2000). "Stress and body shape: stress-induced cortisol secretion" - <em>Psychosomatic Medicine</em><br>
+                • Björntorp & Rosmond (2000). "Obesity and cortisol" - <em>Nutrition</em><br>
+                • Tomiyama et al. (2011). "Chronic stress and obesity: a new view of comfort food" - <em>Proceedings of the National Academy of Sciences</em><br>
+                • Adam & Epel (2007). "Stress, eating and the reward system" - <em>Physiology & Behavior</em><br>
+                • Hewagalamulage et al. (2016). "Stress, cortisol, and obesity" - <em>International Journal of Endocrinology</em><br>
+                • Pasquali et al. (2006). "The hypothalamic-pituitary-adrenal axis activity in obesity" - <em>International Journal of Obesity</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Consistency Modal -->
+    <div id="consistencyModal" class="modal-overlay" onclick="closeConsistencyModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeConsistencyModal()">&times;</button>
+            <h2 class="modal-title">Consistency: The Foundation of Results</h2>
+            
+            <p>Consistency represents your adherence to both your nutrition plan and training program. This simulation models how real-world adherence affects results.</p>
+            
+            <h3>How Consistency Works in This Model:</h3>
+            
+            <div style="background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #1e40af; margin-top: 0;">📊 Dual Impact System</h4>
+                <p style="margin-bottom: 0;"><strong>Nutritional Effectiveness:</strong> Reduces effective calorie utilization due to poor adherence patterns<br>
+                <strong>Training Effectiveness:</strong> Reduces muscle growth due to missed sessions and suboptimal effort<br>
+                <strong>Combined Effect:</strong> Both factors compound to determine final results</p>
+            </div>
+            
+            <h3>Consistency Levels & Effects:</h3>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Consistency %</th>
+                        <th>Nutritional Effectiveness</th>
+                        <th>Training Effectiveness</th>
+                        <th>Adherence Level</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr style="background: #f0fdf4;">
+                        <td><strong>100%</strong></td>
+                        <td>Perfect calorie adherence</td>
+                        <td>Never miss workouts, optimal effort</td>
+                        <td>Professional athlete discipline</td>
+                    </tr>
+                    <tr style="background: #fffbeb;">
+                        <td><strong>90%</strong></td>
+                        <td>Occasional minor deviations</td>
+                        <td>Rarely miss sessions, high effort</td>
+                        <td>Very dedicated enthusiast</td>
+                    </tr>
+                    <tr style="background: #f0f9ff;">
+                        <td><strong>85% (Default)</strong></td>
+                        <td>Some planned/unplanned variations</td>
+                        <td>Occasionally miss workouts</td>
+                        <td>Typical committed individual</td>
+                    </tr>
+                    <tr style="background: #fef3c7;">
+                        <td><strong>75%</strong></td>
+                        <td>Regular deviations from plan</td>
+                        <td>Frequently skip sessions</td>
+                        <td>Struggling with adherence</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>60%</strong></td>
+                        <td>Major dietary inconsistencies</td>
+                        <td>Very inconsistent training</td>
+                        <td>Poor adherence habits</td>
+                    </tr>
+                    <tr style="background: #fef2f2;">
+                        <td><strong>50%</strong></td>
+                        <td>Frequent overeating/undereating</td>
+                        <td>Often skip workouts entirely</td>
+                        <td>Minimal commitment level</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <h3>Example: 85% Consistency Impact</h3>
+            
+            <div style="background: #fffbeb; border: 1px solid #fed7aa; border-radius: 6px; padding: 1rem; margin: 1rem 0;">
+                <h4 style="color: #ea580c; margin-top: 0;">🔍 Calculation Breakdown</h4>
+                <p><strong>Planned Calories:</strong> 2000 calories/day<br>
+                <strong>Effective Calories:</strong> 2000 × 0.85 = 1700 calories/day<br>
+                <strong>Muscle Growth:</strong> Base rate × 0.85 = 15% reduction<br>
+                <strong>Note:</strong> This models reduced nutritional effectiveness due to poor meal timing, food quality, or adherence patterns</p>
+            </div>
+            
+            <h3>What Causes Inconsistency?</h3>
+            
+            <h4>Dietary Inconsistency:</h4>
+            <ul>
+                <li><strong>Social Events:</strong> Restaurants, parties, work functions</li>
+                <li><strong>Emotional Eating:</strong> Stress, boredom, celebration</li>
+                <li><strong>Poor Planning:</strong> Lack of meal prep, food availability</li>
+                <li><strong>Hunger/Cravings:</strong> Inadequate satiety, nutrient deficiencies</li>
+                <li><strong>Time Constraints:</strong> Busy schedule, convenience foods</li>
+            </ul>
+            
+            <h4>Training Inconsistency:</h4>
+            <ul>
+                <li><strong>Schedule Conflicts:</strong> Work, family, travel commitments</li>
+                <li><strong>Motivation Dips:</strong> Fatigue, stress, boredom</li>
+                <li><strong>Poor Planning:</strong> No backup workout options</li>
+                <li><strong>Illness/Injury:</strong> Health setbacks, recovery needs</li>
+                <li><strong>Gym Access:</strong> Equipment availability, location issues</li>
+            </ul>
+            
+            <h3>Improving Consistency:</h3>
+            
+            <h4>Nutrition Strategies:</h4>
+            <ul>
+                <li><strong>Meal Planning:</strong> Weekly meal prep and planning</li>
+                <li><strong>Flexible Approach:</strong> 80/20 rule for social events</li>
+                <li><strong>Emergency Foods:</strong> Healthy backup options available</li>
+                <li><strong>Portion Control:</strong> Pre-portioned meals and snacks</li>
+                <li><strong>Track Intake:</strong> Food logging for awareness</li>
+            </ul>
+            
+            <h4>Training Strategies:</h4>
+            <ul>
+                <li><strong>Realistic Schedule:</strong> Plan around life commitments</li>
+                <li><strong>Home Backup:</strong> Bodyweight workout alternatives</li>
+                <li><strong>Minimum Dose:</strong> Something is better than nothing</li>
+                <li><strong>Habit Stacking:</strong> Link workouts to existing routines</li>
+                <li><strong>Social Support:</strong> Workout partners for accountability</li>
+            </ul>
+            
+            <h3>Research Insights:</h3>
+            <ul>
+                <li><strong>Adherence Rates:</strong> Most people achieve 60-80% consistency in real-world conditions</li>
+                <li><strong>Perfect is the Enemy:</strong> 85% consistency often beats 100% attempts that lead to burnout</li>
+                <li><strong>Habit Formation:</strong> Takes 21-66 days to establish automatic behaviors</li>
+                <li><strong>Progress Over Perfection:</strong> Consistent moderate effort beats sporadic extreme effort</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Burke et al. (2011). "Road to gold: training and peaking characteristics" - <em>Journal of Sports Sciences</em><br>
+                • Helms et al. (2014). "Evidence-based recommendations for natural bodybuilding contest preparation" - <em>Journal of the International Society of Sports Nutrition</em><br>
+                • Lally et al. (2010). "How are habits formed: Modelling habit formation in the real world" - <em>European Journal of Social Psychology</em><br>
+                • Wing & Phelan (2005). "Long-term weight loss maintenance" - <em>American Journal of Clinical Nutrition</em>
+            </div>
+        </div>
+    </div>
+
+    <!-- Base Rates Modal -->
+    <div id="baseRatesModal" class="modal-overlay" onclick="closeBaseRatesModal(event)">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeBaseRatesModal()">&times;</button>
+            <h2 class="modal-title">Muscle Gain Base Rates by Training Experience</h2>
+            
+            <p>This simulation uses research-based muscle gain rates that vary by training experience. These rates represent the maximum daily potential under optimal conditions:</p>
+            
+            <table class="rate-table">
+                <thead>
+                    <tr>
+                        <th>Experience Level</th>
+                        <th>Daily Base Rate</th>
+                        <th>Annual Potential</th>
+                        <th>Research Range</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Newbie</strong><br><small>0-6 months training</small></td>
+                        <td>0.055 lbs/day</td>
+                        <td>~20 lbs/year</td>
+                        <td>15-25 lbs first year</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Intermediate</strong><br><small>6 months - 2 years</small></td>
+                        <td>0.025 lbs/day</td>
+                        <td>~9 lbs/year</td>
+                        <td>6-12 lbs/year</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Advanced</strong><br><small>2-4 years training</small></td>
+                        <td>0.008 lbs/day</td>
+                        <td>~3 lbs/year</td>
+                        <td>2-4 lbs/year</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Elite</strong><br><small>4+ years training</small></td>
+                        <td>0.003 lbs/day</td>
+                        <td>~1 lb/year</td>
+                        <td>Minimal gains</td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <p><strong>Important Notes:</strong></p>
+            <ul>
+                <li>Rates assume optimal training, nutrition, sleep, and consistency</li>
+                <li>Individual genetics can modify these rates by ±30-60%</li>
+                <li>Time decay applies - even beginners see diminishing returns over time</li>
+                <li>Severe caloric deficits can prevent muscle gain regardless of experience</li>
+            </ul>
+            
+            <div class="citation">
+                <strong>Literature Sources:</strong><br>
+                • Helms et al. (2024). "Muscle Protein Synthesis Response to Resistance Exercise" - Systematic Review & Meta-Analysis, <em>Translational Sports Medicine</em><br>
+                • Nunes et al. (2022). "Protein intake to support muscle mass and function in healthy adults" - Systematic Review & Meta-Analysis, <em>Journal of Cachexia, Sarcopenia and Muscle</em><br>
+                • Schoenfeld et al. (2020). "Muscle Hypertrophy" - Meta-analysis, <em>Sports Medicine</em><br>
+                • MacDougall et al. (2023). "Training Status Effects on Hypertrophy" - Literature Review, <em>Strength & Conditioning Research</em>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game state management
+        class FitnessSimulator {
+            constructor() {
+                this.isRunning = false;
+                this.day = 0;
+                this.speed = 5;
+                this.chartRange = 90; // Default to 3 months
+                this.data = {
+                    days: [0],
+                    weight: [198],
+                    bodyFat: [31.3],
+                    muscleMass: [135.7], // ~68.5% of 198lbs at 31.3% BF
+                    fatMass: [62.0], // 31.3% of 198lbs
+                    bmr: [1900],
+                    calorieBalance: [0]
+                };
+                this.lastUpdate = 0;
+                this.chart = null;
+                this.initChart();
+                this.bindEvents();
+                this.updateDisplays();
+                this.calculateInitialStats();
+            }
+
+            calculateInitialStats() {
+                const weight = parseFloat(document.getElementById('startingWeight').value);
+                const bf = parseFloat(document.getElementById('startingBF').value);
+                
+                const fatMass = weight * (bf / 100);
+                const muscleMass = (weight - fatMass) * 0.45; // Rough estimate of muscle from lean mass
+                const bmr = this.calculateBMR(weight, bf);
+                
+                // Calculate TDEE using research-based activity level + exercise expenditure
+                const activityLevel = parseFloat(document.getElementById('activityLevel').value);
+                const baseTdee = bmr * activityLevel;
+                
+                // Add cardio calorie expenditure based on METs research
+                const cardioHoursPerWeek = parseFloat(document.getElementById('cardio').value);
+                const cardioCaloriesPerDay = (weight * 0.453592) * 10 * (cardioHoursPerWeek / 7);
+                
+                // Add strength training calorie expenditure based on METs research
+                const strengthDays = parseInt(document.getElementById('strengthDays').value);
+                const intensity = parseInt(document.querySelector('input[name="intensity"]:checked').value);
+                const strengthMETs = this.getStrengthMETs(intensity);
+                // Assume 1 hour per session on average
+                const strengthHoursPerWeek = strengthDays;
+                const strengthCaloriesPerDay = (weight * 0.453592) * strengthMETs * (strengthHoursPerWeek / 7);
+                
+                const tdee = baseTdee + cardioCaloriesPerDay + strengthCaloriesPerDay;
+                
+                this.data.weight = [weight];
+                this.data.bodyFat = [bf];
+                this.data.muscleMass = [muscleMass];
+                this.data.fatMass = [fatMass];
+                this.data.bmr = [bmr];
+                this.data.calorieBalance = [0];
+                
+                // Update display fields
+                document.getElementById('bmrDisplay').textContent = Math.round(bmr);
+                document.getElementById('tdeeDisplay').textContent = Math.round(tdee);
+                
+                this.updateMetrics();
+                this.updateChart();
+            }
+
+            calculateBMR(weight, bodyFat) {
+                const age = parseInt(document.getElementById('age').value);
+                const height = parseInt(document.getElementById('height').value);
+                const sex = document.querySelector('input[name="sex"]:checked').value;
+                
+                // Mifflin-St Jeor equation
+                let bmr;
+                if (sex === 'male') {
+                    bmr = 10 * (weight * 0.453592) + 6.25 * (height * 2.54) - 5 * age + 5;
+                } else {
+                    bmr = 10 * (weight * 0.453592) + 6.25 * (height * 2.54) - 5 * age - 161;
+                }
+                
+                return bmr;
+            }
+
+            formatTimeCounter(days) {
+                if (days === 0) return '0 days';
+                
+                const years = Math.floor(days / 365);
+                const remainingAfterYears = days % 365;
+                const months = Math.floor(remainingAfterYears / 30);
+                const remainingAfterMonths = remainingAfterYears % 30;
+                const weeks = Math.floor(remainingAfterMonths / 7);
+                const remainingDays = remainingAfterMonths % 7;
+                
+                const parts = [];
+                if (years > 0) parts.push(`${years} year${years > 1 ? 's' : ''}`);
+                if (months > 0) parts.push(`${months} month${months > 1 ? 's' : ''}`);
+                if (weeks > 0) parts.push(`${weeks} week${weeks > 1 ? 's' : ''}`);
+                if (remainingDays > 0) parts.push(`${remainingDays} day${remainingDays > 1 ? 's' : ''}`);
+                
+                if (parts.length === 0) return '0 days';
+                if (parts.length === 1) return parts[0];
+                if (parts.length === 2) return parts.join(', ');
+                
+                // For 3+ parts, show first two with "and" between them
+                return `${parts[0]}, ${parts[1]}`;
+            }
+
+            simulateDay() {
+                if (this.data.days.length === 0) return;
+                
+                this.day++;
+                
+                const currentWeight = this.data.weight[this.data.weight.length - 1];
+                const currentBF = this.data.bodyFat[this.data.bodyFat.length - 1];
+                const currentMuscle = this.data.muscleMass[this.data.muscleMass.length - 1];
+                const currentFat = this.data.fatMass[this.data.fatMass.length - 1];
+                const currentBMR = this.data.bmr[this.data.bmr.length - 1];
+                
+                // Get current inputs (use slider values and radio buttons)
+                const calories = parseInt(document.getElementById('calories').value);
+                const protein = parseInt(document.getElementById('protein').value);
+                const cheatDaysPerMonth = parseInt(document.getElementById('cheatDays').value);
+                const cheatDayIncrease = parseInt(document.getElementById('cheatDayIncrease').value);
+                const strengthDays = parseInt(document.getElementById('strengthDays').value);
+                const intensity = parseInt(document.querySelector('input[name="intensity"]:checked').value);
+                const cardio = parseInt(document.getElementById('cardio').value);
+                const sleep = parseInt(document.getElementById('sleep').value);
+                const stress = parseInt(document.querySelector('input[name="stress"]:checked').value);
+                const consistency = parseInt(document.getElementById('consistency').value) / 100;
+                const experience = document.getElementById('experience').value;
+                const genetics = document.getElementById('genetics').value;
+                
+                // Calculate multipliers
+                const sleepMultiplier = this.getSleepMultiplier(sleep);
+                const stressMultiplier = this.getStressMultiplier(stress);
+                const timeDecayMultiplier = this.getTimeDecayMultiplier(this.day);
+                const geneticsMultiplier = this.getGeneticsMultiplier(genetics);
+                
+                // Calculate TDEE using research-based activity level + exercise expenditure
+                const activityLevel = parseFloat(document.getElementById('activityLevel').value);
+                const baseTdee = currentBMR * activityLevel;
+                
+                // Add cardio calorie expenditure based on METs research
+                // Moderate cardio (running 6 mph, cycling 12-14 mph, swimming moderate) ≈ 10 METs
+                // 1 MET = 1 kcal/kg/hour for average person
+                const cardioHoursPerWeek = parseFloat(document.getElementById('cardio').value);
+                const cardioCaloriesPerDay = (currentWeight * 0.453592) * 10 * (cardioHoursPerWeek / 7); // Convert lbs to kg, 10 METs, weekly to daily
+                
+                // Add strength training calorie expenditure based on METs research
+                // Light-moderate: 3 METs, Vigorous: 6 METs (Compendium of Physical Activities)
+                const strengthMETs = this.getStrengthMETs(intensity);
+                // Assume 1 hour per session on average
+                const strengthHoursPerWeek = strengthDays;
+                const strengthCaloriesPerDay = (currentWeight * 0.453592) * strengthMETs * (strengthHoursPerWeek / 7);
+                
+                const tdee = baseTdee + cardioCaloriesPerDay + strengthCaloriesPerDay;
+                
+                // Cheat day calculation - determine if today is a cheat day
+                const cheatDayProbability = cheatDaysPerMonth / 30; // Daily probability of cheat day
+                const isCheatDay = Math.random() < cheatDayProbability;
+                
+                // Caloric balance with cheat day adjustment
+                let actualCalories = calories * consistency;
+                if (isCheatDay) {
+                    // Cheat day increases calories by user-specified percentage
+                    actualCalories += calories * (cheatDayIncrease / 100);
+                }
+                
+                // Apply thermogenic effect of protein (TEF)
+                // Protein: 20-30% TEF vs Carbs/Fats: 5-10% TEF
+                // Assume average diet is 15% protein, so baseline TEF is ~8%
+                // Additional TEF from extra protein above 15% of calories
+                const proteinCalories = protein * 4; // 4 calories per gram of protein
+                const proteinPercentage = proteinCalories / actualCalories;
+                const baselineProteinPercentage = 0.15; // Typical diet is 15% protein
+                
+                let tef = actualCalories * 0.08; // Baseline TEF (8% for mixed diet)
+                if (proteinPercentage > baselineProteinPercentage) {
+                    // Additional TEF for extra protein (25% TEF vs 8% baseline = 17% extra)
+                    const extraProteinCalories = (proteinPercentage - baselineProteinPercentage) * actualCalories;
+                    tef += extraProteinCalories * 0.17; // Extra 17% TEF for protein above baseline
+                }
+                
+                // Net calories after accounting for thermogenic effect
+                const netCalories = actualCalories - tef;
+                const calorieBalance = netCalories - tdee;
+                
+                // Fat change with realistic body fat limits and metabolic adaptation
+                let fatChange = 0;
+                if (calorieBalance !== 0) {
+                    const currentBFPercent = (currentFat / currentWeight) * 100;
+                    const sex = document.querySelector('input[name="sex"]:checked').value;
+                    
+                    // Essential fat minimums (realistic limits)
+                    const essentialBF = sex === 'male' ? 5 : 12;
+                    
+                    // Base fat change (3500 calories = 1 lb fat)
+                    let baseFatChange = calorieBalance / 3500;
+                    
+                    // Metabolic adaptation - fat loss becomes exponentially harder at lower body fat
+                    if (calorieBalance < 0 && currentBFPercent < 20) {
+                        // Exponential difficulty curve as BF approaches essential levels
+                        const difficultyMultiplier = Math.pow(0.5, Math.max(0, (20 - currentBFPercent) / 5));
+                        baseFatChange *= difficultyMultiplier;
+                    }
+                    
+                    // Sleep effects on fat loss (research: sleep deprivation impairs fat loss by 55%)
+                    let sleepFatMultiplier = 1.0;
+                    if (calorieBalance < 0) { // Only affects fat loss, not gain
+                        if (sleep < 6) sleepFatMultiplier = 0.45; // 55% reduction in fat loss
+                        else if (sleep < 7) sleepFatMultiplier = 0.7; // 30% reduction
+                        else if (sleep < 8) sleepFatMultiplier = 0.85; // 15% reduction
+                    }
+                    
+                    // Stress effects on fat storage (research: chronic stress promotes visceral fat)
+                    let stressFatMultiplier = 1.0;
+                    if (calorieBalance > 0) { // Stress promotes fat storage during surplus
+                        if (stress >= 8) stressFatMultiplier = 1.4; // 40% more fat storage
+                        else if (stress >= 6) stressFatMultiplier = 1.25; // 25% more fat storage
+                        else if (stress >= 4) stressFatMultiplier = 1.1; // 10% more fat storage
+                    }
+                    
+                    fatChange = baseFatChange * sleepFatMultiplier * stressFatMultiplier;
+                }
+                
+                // Muscle change calculation with experience-based base rates
+                let muscleChange = 0;
+                if (strengthDays > 0 && protein >= currentWeight * 0.8) {
+                    // Experience-based daily base rates from literature
+                    let baseGain;
+                    switch (experience) {
+                        case 'newbie': baseGain = 0.055; break;    // ~20 lbs/year (research: 15-25 lbs first year)
+                        case 'intermediate': baseGain = 0.025; break; // ~9 lbs/year (research: 6-12 lbs/year)  
+                        case 'advanced': baseGain = 0.008; break; // ~3 lbs/year (research: 2-4 lbs/year)
+                        case 'elite': baseGain = 0.003; break;   // ~1 lb/year (research: minimal gains)
+                        default: baseGain = 0.025;
+                    }
+                    
+                    // Training frequency multiplier (diminishing returns + overtraining risk based on research)
+                    let frequencyMultiplier;
+                    if (strengthDays === 0) frequencyMultiplier = 0;
+                    else if (strengthDays === 1) frequencyMultiplier = 0.7; // ~30% reduction vs 2 days
+                    else if (strengthDays === 2) frequencyMultiplier = 1.0; // Optimal baseline
+                    else if (strengthDays === 3) frequencyMultiplier = 1.1; // Small improvement
+                    else if (strengthDays === 4) frequencyMultiplier = 1.15; // Peak effectiveness
+                    else if (strengthDays === 5) frequencyMultiplier = 1.1; // Slight decline due to fatigue accumulation
+                    else if (strengthDays === 6) frequencyMultiplier = 1.0; // Further decline, back to 2-day level
+                    else frequencyMultiplier = 0.9; // Daily training: overreaching risk, reduced effectiveness
+                    
+                    // Training intensity multiplier (minimum effective dose considerations)
+                    let intensityMultiplier;
+                    if (intensity <= 3) intensityMultiplier = 0.1; // Very low intensity, minimal hypertrophy
+                    else if (intensity <= 5) intensityMultiplier = 0.4; // Low intensity, limited effectiveness
+                    else if (intensity <= 7) intensityMultiplier = 0.8; // Moderate intensity, good for hypertrophy
+                    else if (intensity <= 9) intensityMultiplier = 1.0; // High intensity, optimal for muscle growth
+                    else intensityMultiplier = 1.0; // No additional benefit from extreme intensity
+                    
+                    // Cardio interference effect (concurrent training research)
+                    let cardioInterferenceMultiplier = 1.0;
+                    if (cardioHoursPerWeek > 0) {
+                        // Research shows minimal interference up to ~6 hours/week, then increasing negative effects
+                        if (cardioHoursPerWeek <= 3) {
+                            cardioInterferenceMultiplier = 0.98; // Minimal interference (~2% reduction)
+                        } else if (cardioHoursPerWeek <= 6) {
+                            cardioInterferenceMultiplier = 0.95; // Small interference (~5% reduction)
+                        } else if (cardioHoursPerWeek <= 8) {
+                            cardioInterferenceMultiplier = 0.90; // Moderate interference (~10% reduction)
+                        } else {
+                            cardioInterferenceMultiplier = 0.85; // Significant interference (~15% reduction)
+                        }
+                    }
+                    
+                    // Protein requirements: maintenance vs growth vs muscle loss
+                    const proteinPerLb = protein / currentWeight;
+                    const rdaMinimum = 0.36; // 0.8g/kg = 0.36g/lb (RDA minimum to prevent deficiency)
+                    const growthThreshold = 0.8; // 1.8g/kg = 0.8g/lb (minimum for muscle growth)
+                    
+                    if (proteinPerLb < rdaMinimum) {
+                        // Insufficient protein for maintenance - muscle loss occurs
+                        // Research: negative nitrogen balance leads to muscle protein breakdown
+                        const deficiencyRatio = proteinPerLb / rdaMinimum; // 0.0 to 1.0
+                        muscleChange = -0.02 * (1 - deficiencyRatio); // Up to -0.02 lbs/day muscle loss
+                        
+                    } else if (proteinPerLb < growthThreshold) {
+                        // Maintenance level - prevents loss but no growth
+                        muscleChange = 0;
+                        
+                    } else {
+                        // Sufficient protein for growth
+                        muscleChange = baseGain * frequencyMultiplier * intensityMultiplier * cardioInterferenceMultiplier *
+                                       geneticsMultiplier * sleepMultiplier * stressMultiplier * consistency * timeDecayMultiplier;
+                        
+                        // Protein optimization bonus above growth threshold
+                        const proteinRatio = protein / (currentWeight * 1.0);
+                        muscleChange *= Math.min(1.2, Math.max(1.0, proteinRatio));
+                    }
+                    
+                    // Caloric availability for muscle building
+                    if (calorieBalance < -500) {
+                        muscleChange *= 0.3; // Much harder to build muscle in deep deficit
+                    } else if (calorieBalance > 200) {
+                        muscleChange *= 1.2; // Easier to build in surplus
+                    }
+                }
+                
+                // Muscle loss in severe deficit
+                if (calorieBalance < -750) {
+                    const musclelossPenalty = (Math.abs(calorieBalance) - 750) / 3500 * 0.25;
+                    muscleChange -= musclelossPenalty;
+                }
+                
+                // Apply changes with realistic minimums
+                const newMuscle = Math.max(currentWeight * 0.3, currentMuscle + muscleChange);
+                
+                // Enforce essential fat minimums by sex
+                const sex = document.querySelector('input[name="sex"]:checked').value;
+                const essentialBF = sex === 'male' ? 0.05 : 0.12; // 5% male, 12% female
+                const minFat = currentWeight * essentialBF;
+                const newFat = Math.max(minFat, currentFat + fatChange);
+                const newWeight = newMuscle + newFat + (currentWeight - currentMuscle - currentFat);
+                const newBF = (newFat / newWeight) * 100;
+                const newBMR = this.calculateBMR(newWeight, newBF);
+                
+                // Store data
+                this.data.days.push(this.day);
+                this.data.weight.push(newWeight);
+                this.data.bodyFat.push(newBF);
+                this.data.muscleMass.push(newMuscle);
+                this.data.fatMass.push(newFat);
+                this.data.bmr.push(newBMR);
+                this.data.calorieBalance.push(calorieBalance);
+                
+                // Update BMR and TDEE displays with current values
+                const currentActivityLevel = parseFloat(document.getElementById('activityLevel').value);
+                const currentBaseTDEE = newBMR * currentActivityLevel;
+                const currentCardioHours = parseFloat(document.getElementById('cardio').value);
+                const currentCardioCalories = (newWeight * 0.453592) * 10 * (currentCardioHours / 7);
+                const currentStrengthDays = parseInt(document.getElementById('strengthDays').value);
+                const currentIntensity = parseInt(document.querySelector('input[name="intensity"]:checked').value);
+                const currentStrengthMETs = this.getStrengthMETs(currentIntensity);
+                const currentStrengthCalories = (newWeight * 0.453592) * currentStrengthMETs * (currentStrengthDays / 7);
+                const currentTDEE = currentBaseTDEE + currentCardioCalories + currentStrengthCalories;
+                document.getElementById('bmrDisplay').textContent = Math.round(newBMR);
+                document.getElementById('tdeeDisplay').textContent = Math.round(currentTDEE);
+                
+                // Limit data points to prevent memory issues
+                if (this.data.days.length > 365) {
+                    Object.keys(this.data).forEach(key => {
+                        this.data[key] = this.data[key].slice(-365);
+                    });
+                }
+                
+                this.updateMetrics();
+                this.updateChart();
+                this.updateStatus();
+            }
+
+            getSleepMultiplier(hours) {
+                // Research: Acute sleep deprivation reduces muscle protein synthesis by 18%
+                // Chronic sleep loss is a potent catabolic stressor
+                if (hours >= 8) return 1.0;        // Optimal sleep
+                if (hours >= 7) return 0.85;       // Slight reduction in MPS
+                if (hours >= 6) return 0.65;       // Significant reduction in MPS
+                if (hours >= 5) return 0.45;       // Severe impairment (~18% reduction + chronic effects)
+                return 0.25;                       // Extreme sleep deprivation
+            }
+
+            getStressMultiplier(stress) {
+                // Research: Chronic stress increases cortisol, reduces testosterone by 24%
+                // High cortisol promotes muscle catabolism and visceral fat storage
+                if (stress <= 2) return 1.0;       // Low stress - optimal hormonal environment
+                if (stress <= 4) return 0.9;       // Mild stress - minimal impact
+                if (stress <= 6) return 0.75;      // Moderate stress - elevated cortisol
+                if (stress <= 8) return 0.6;       // High stress - significant cortisol elevation
+                return 0.4;                        // Chronic high stress - severe hormonal disruption
+            }
+
+            getTimeDecayMultiplier(day) {
+                // Diminishing returns over time - newbie gains fade after first year
+                const timeDecay = Math.exp(-day / 365);
+                return 0.3 + 0.7 * timeDecay; // Ranges from 1.0 (day 0) to 0.3 (after 1+ years)
+            }
+
+            getGeneticsMultiplier(genetics) {
+                switch (genetics) {
+                    case 'nonresponder': return 0.1;  // Minimal/no muscle gain despite training
+                    case 'low': return 0.5;           // Limited response (~5% gains vs 10% average)
+                    case 'average': return 1.0;       // Baseline response (~10% gains)
+                    case 'high': return 2.2;          // Strong response (~22% gains)
+                    case 'exceptional': return 3.5;   // Extreme response (up to 35% gains)
+                    default: return 1.0;
+                }
+            }
+
+            getStrengthMETs(intensity) {
+                // Based on Compendium of Physical Activities (Ainsworth et al.)
+                // Light-moderate: 3 METs, Vigorous: 6 METs, Circuit: 8 METs
+                if (intensity <= 3) return 3.0;     // Light intensity
+                else if (intensity <= 7) return 5.0; // Moderate intensity (average of 3 and 6)
+                else return 6.0;                     // High intensity/vigorous
+            }
+
+            updateMetrics() {
+                const current = this.data.weight.length - 1;
+                const previous = Math.max(0, current - 30);
+                
+                document.getElementById('currentWeight').textContent = this.data.weight[current].toFixed(1);
+                document.getElementById('currentBF').textContent = this.data.bodyFat[current].toFixed(1);
+                document.getElementById('currentMuscle').textContent = this.data.muscleMass[current].toFixed(1);
+                document.getElementById('currentFat').textContent = this.data.fatMass[current].toFixed(1);
+                
+                // Display calorie balance with + or - sign
+                const balance = this.data.calorieBalance[current];
+                const sign = balance >= 0 ? '+' : '';
+                document.getElementById('calorieBalance').textContent = `${sign}${Math.round(balance)}`;
+                
+                if (current > previous) {
+                    this.updateChange('weightChange', this.data.weight[current] - this.data.weight[previous]);
+                    this.updateChange('bfChange', this.data.bodyFat[current] - this.data.bodyFat[previous]);
+                    this.updateChange('muscleChange', this.data.muscleMass[current] - this.data.muscleMass[previous]);
+                    this.updateChange('fatChange', this.data.fatMass[current] - this.data.fatMass[previous]);
+                    
+                    // Calculate average calorie balance over 30 days
+                    const recentBalance = this.data.calorieBalance.slice(previous, current + 1);
+                    const avgBalance = recentBalance.reduce((sum, val) => sum + val, 0) / recentBalance.length;
+                    this.updateCalorieBalanceChange('calorieBalanceChange', avgBalance);
+                }
+                
+                // Update caloric analysis section
+                this.updateCaloricAnalysis();
+            }
+
+            updateChange(elementId, change) {
+                const element = document.getElementById(elementId);
+                const sign = change >= 0 ? '+' : '';
+                element.textContent = `${sign}${change.toFixed(2)} (30d)`;
+                element.className = 'metric-change ' + (change >= 0 ? 'positive' : 'negative');
+            }
+
+            updateCalorieBalanceChange(elementId, avgBalance) {
+                const element = document.getElementById(elementId);
+                const sign = avgBalance >= 0 ? '+' : '';
+                element.textContent = `${sign}${Math.round(avgBalance)} (30d avg)`;
+                element.className = 'metric-change ' + (avgBalance >= 0 ? 'positive' : 'negative');
+            }
+
+            updateCaloricAnalysis() {
+                // Get current inputs
+                const targetCaloriesInput = parseInt(document.getElementById('calories').value);
+                const cheatDaysPerMonth = parseInt(document.getElementById('cheatDays').value);
+                const cheatDayIncrease = parseInt(document.getElementById('cheatDayIncrease').value) / 100;
+                const consistency = parseInt(document.getElementById('consistency').value) / 100;
+                
+                // Get current TDEE from the display (already calculated)
+                const currentTDEE = parseInt(document.getElementById('tdeeDisplay').textContent);
+                
+                // Calculate target deficit/surplus (simple: target calories - TDEE)
+                const targetDeficit = targetCaloriesInput - currentTDEE;
+                
+                // Calculate actual average daily calories considering cheat days and consistency
+                const cheatDayProbability = cheatDaysPerMonth / 30; // Daily probability
+                
+                // Consistency means % of days you stick to target. Low consistency = overeating on non-compliant days
+                const compliantDayCalories = targetCaloriesInput; // On good days, hit target exactly
+                const nonCompliantDayCalories = targetCaloriesInput * (1 + cheatDayIncrease); // On bad days, same overage as cheat days
+                const cheatDayCalories = targetCaloriesInput * (1 + cheatDayIncrease); // Planned cheat days
+                
+                // Calculate weighted average:
+                // - Some days are planned cheat days
+                // - Of remaining days, some are compliant (hit target) and some are non-compliant (overeating)
+                const nonCheatDayProbability = 1 - cheatDayProbability;
+                const compliantProbability = nonCheatDayProbability * consistency;
+                const nonCompliantProbability = nonCheatDayProbability * (1 - consistency);
+                
+                const actualDailyCalories = (cheatDayProbability * cheatDayCalories) + 
+                                          (compliantProbability * compliantDayCalories) + 
+                                          (nonCompliantProbability * nonCompliantDayCalories);
+                
+                // Calculate actual deficit/surplus
+                const actualDeficit = actualDailyCalories - currentTDEE;
+                
+                // Update displays
+                document.getElementById('targetCalories').textContent = Math.round(targetCaloriesInput);
+                document.getElementById('actualCalories').textContent = Math.round(actualDailyCalories);
+                
+                // Update deficit/surplus with proper formatting
+                const targetSign = targetDeficit >= 0 ? '+' : '';
+                const actualSign = actualDeficit >= 0 ? '+' : '';
+                document.getElementById('targetDeficit').textContent = `${targetSign}${Math.round(targetDeficit)}`;
+                document.getElementById('actualDeficit').textContent = `${actualSign}${Math.round(actualDeficit)}`;
+                
+                // Add color coding for deficits/surpluses
+                const targetElement = document.getElementById('targetDeficit');
+                const actualElement = document.getElementById('actualDeficit');
+                
+                targetElement.style.color = targetDeficit >= 0 ? '#059669' : '#dc2626'; // Green for surplus, red for deficit
+                actualElement.style.color = actualDeficit >= 0 ? '#059669' : '#dc2626';
+            }
+
+            updateStatus() {
+                // Status based on current trends
+                const recentWeight = this.data.weight.slice(-7);
+                const weightTrend = recentWeight[recentWeight.length - 1] - recentWeight[0];
+                const recentMuscle = this.data.muscleMass.slice(-7);
+                const muscleTrend = recentMuscle[recentMuscle.length - 1] - recentMuscle[0];
+                
+                let status = "";
+                if (weightTrend > 0.5) status = "Gaining weight";
+                else if (weightTrend < -0.5) status = "Losing weight";
+                else status = "Weight stable";
+                
+                if (muscleTrend > 0.1) status += ", building muscle";
+                else if (muscleTrend < -0.1) status += ", losing muscle";
+                else status += ", muscle stable";
+                
+                document.getElementById('statusMessage').textContent = status;
+            }
+
+            initChart() {
+                const ctx = document.getElementById('progressChart').getContext('2d');
+                this.chart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: this.data.days,
+                        datasets: [{
+                            label: 'Fat Mass (lbs)',
+                            data: this.data.fatMass,
+                            backgroundColor: 'rgba(239, 68, 68, 0.7)',
+                            borderColor: '#ef4444',
+                            borderWidth: 1,
+                            stack: 'bodyComposition'
+                        }, {
+                            label: 'Lean Mass (lbs)',
+                            data: this.data.muscleMass.map((muscle, i) => this.data.weight[i] - this.data.fatMass[i]),
+                            backgroundColor: 'rgba(16, 185, 129, 0.7)',
+                            borderColor: '#10b981',
+                            borderWidth: 1,
+                            stack: 'bodyComposition'
+                        }, {
+                            label: 'Total Weight (lbs)',
+                            data: this.data.weight,
+                            type: 'line',
+                            borderColor: '#4f46e5',
+                            backgroundColor: 'transparent',
+                            borderWidth: 3,
+                            tension: 0.3,
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            yAxisID: 'y'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+                        scales: {
+                            x: {
+                                title: {
+                                    display: true,
+                                    text: 'Days'
+                                },
+                                stacked: true
+                            },
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                title: {
+                                    display: true,
+                                    text: 'Weight (lbs)'
+                                },
+                                stacked: true
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    title: function(context) {
+                                        return `Day ${context[0].label}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateChart() {
+                // Get data within the selected range
+                const startIndex = Math.max(0, this.data.days.length - this.chartRange);
+                const rangeData = {
+                    days: this.data.days.slice(startIndex),
+                    weight: this.data.weight.slice(startIndex),
+                    muscleMass: this.data.muscleMass.slice(startIndex),
+                    fatMass: this.data.fatMass.slice(startIndex)
+                };
+                
+                // Calculate lean mass (total weight minus fat mass)
+                const leanMass = rangeData.weight.map((weight, i) => weight - rangeData.fatMass[i]);
+                
+                this.chart.data.labels = rangeData.days;
+                this.chart.data.datasets[0].data = rangeData.fatMass;      // Fat Mass (stacked bar)
+                this.chart.data.datasets[1].data = leanMass;              // Lean Mass (stacked bar)
+                this.chart.data.datasets[2].data = rangeData.weight;      // Total Weight (line)
+                this.chart.update('none');
+            }
+
+            setChartRange(days) {
+                this.chartRange = days;
+                this.updateChart();
+            }
+
+            bindEvents() {
+                document.getElementById('playPauseBtn').addEventListener('click', () => this.togglePlayPause());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+                
+                const speedSlider = document.getElementById('speedSlider');
+                speedSlider.addEventListener('input', (e) => {
+                    this.speed = parseInt(e.target.value);
+                    document.getElementById('speedDisplay').textContent = this.speed;
+                });
+
+                // Bind slider and input pairs
+                const sliderPairs = ['calories', 'protein', 'cheatDays', 'strengthDays', 'cardio', 'sleep', 'consistency'];
+                sliderPairs.forEach(id => {
+                    const slider = document.getElementById(id);
+                    const input = document.getElementById(id + 'Value');
+                    
+                    // Slider updates input
+                    slider.addEventListener('input', (e) => {
+                        input.value = e.target.value;
+                    });
+                    
+                    // Input updates slider
+                    input.addEventListener('input', (e) => {
+                        slider.value = e.target.value;
+                    });
+                });
+                
+                // Bind radio button groups
+                document.querySelectorAll('input[name="intensity"]').forEach(radio => {
+                    radio.addEventListener('change', () => {
+                        // No additional action needed - simulation reads radio values directly
+                    });
+                });
+                
+                document.querySelectorAll('input[name="stress"]').forEach(radio => {
+                    radio.addEventListener('change', () => {
+                        // No additional action needed - simulation reads radio values directly
+                    });
+                });
+
+                // Bind initial stat inputs (including radio buttons)
+                ['startingWeight', 'startingBF', 'age', 'height', 'experience', 'genetics', 'activityLevel', 'strengthDays', 'cardio'].forEach(id => {
+                    document.getElementById(id).addEventListener('change', () => {
+                        this.calculateInitialStats();
+                    });
+                });
+                
+                // Bind radio buttons
+                document.querySelectorAll('input[name="sex"]').forEach(radio => {
+                    radio.addEventListener('change', () => {
+                        this.calculateInitialStats();
+                    });
+                });
+                document.querySelectorAll('input[name="intensity"]').forEach(radio => {
+                    radio.addEventListener('change', () => {
+                        this.calculateInitialStats();
+                    });
+                });
+                
+                // Add listeners for caloric analysis inputs (update analysis even when not simulating)
+                ['cheatDays', 'consistency', 'cheatDayIncrease', 'calories'].forEach(id => {
+                    document.getElementById(id).addEventListener('change', () => {
+                        this.updateCaloricAnalysis();
+                    });
+                    document.getElementById(id).addEventListener('input', () => {
+                        this.updateCaloricAnalysis();
+                    });
+                });
+            }
+
+            updateDisplays() {
+                const inputs = ['calories', 'protein', 'cheatDays', 'strengthDays', 'cardio', 'sleep', 'consistency'];
+                inputs.forEach(id => {
+                    const input = document.getElementById(id);
+                    const display = document.getElementById(id + 'Value');
+                    display.textContent = input.value;
+                });
+            }
+
+            togglePlayPause() {
+                if (this.isRunning) {
+                    this.pause();
+                } else {
+                    this.play();
+                }
+            }
+
+            play() {
+                this.isRunning = true;
+                this.lastUpdate = Date.now(); // Reset the timer when starting
+                this.updatePlayPauseButton();
+                this.gameLoop();
+            }
+
+            pause() {
+                this.isRunning = false;
+                this.updatePlayPauseButton();
+            }
+
+            updatePlayPauseButton() {
+                const btn = document.getElementById('playPauseBtn');
+                const icon = document.getElementById('playPauseIcon');
+                const text = document.getElementById('playPauseText');
+                
+                if (this.isRunning) {
+                    btn.className = 'btn pause';
+                    icon.textContent = '⏸';
+                    text.textContent = 'Pause';
+                } else {
+                    btn.className = 'btn play';
+                    icon.textContent = '▶';
+                    text.textContent = 'Play';
+                }
+            }
+
+            reset() {
+                this.pause();
+                this.day = 0;
+                this.data = {
+                    days: [0],
+                    weight: [198],
+                    bodyFat: [31.3],
+                    muscleMass: [135.7],
+                    fatMass: [62.0],
+                    bmr: [1900],
+                    calorieBalance: [0]
+                };
+                document.getElementById('dayCounter').textContent = '0';
+                document.getElementById('timeCounter').textContent = this.formatTimeCounter(0);
+                this.calculateInitialStats();
+            }
+
+            gameLoop() {
+                if (!this.isRunning) return;
+                
+                const now = Date.now();
+                const elapsed = now - this.lastUpdate;
+                const interval = Math.max(16, 1000 / this.speed); // Min 60fps
+                
+                if (elapsed >= interval) {
+                    this.simulateDay();
+                    document.getElementById('dayCounter').textContent = this.day;
+                    document.getElementById('timeCounter').textContent = this.formatTimeCounter(this.day);
+                    this.lastUpdate = now;
+                }
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+        // Preset configurations
+        function applyPreset(type) {
+            switch(type) {
+                case 'cut':
+                    document.getElementById('calories').value = 1800;
+                    document.getElementById('protein').value = 180;
+                    document.getElementById('strengthDays').value = 4;
+                    document.getElementById('intensityHigh').checked = true; // High intensity
+                    document.getElementById('cardio').value = 5;
+                    break;
+                case 'bulk':
+                    document.getElementById('calories').value = 2800;
+                    document.getElementById('protein').value = 160;
+                    document.getElementById('strengthDays').value = 5;
+                    document.getElementById('intensityHigh').checked = true; // High intensity
+                    document.getElementById('cardio').value = 2;
+                    break;
+                case 'recomp':
+                    document.getElementById('calories').value = 2200;
+                    document.getElementById('protein').value = 170;
+                    document.getElementById('strengthDays').value = 4;
+                    document.getElementById('intensityHigh').checked = true; // High intensity
+                    document.getElementById('cardio').value = 3;
+                    break;
+            }
+            simulator.updateDisplays();
+        }
+
+        // Initialize the simulator after DOM is loaded
+        let simulator;
+        document.addEventListener('DOMContentLoaded', function() {
+            simulator = new FitnessSimulator();
+        });
+        
+        // Chart range functions
+        function changeChartRange(days) {
+            simulator.setChartRange(days);
+            
+            // Update button states
+            document.querySelectorAll('.chart-range-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-range="${days}"]`).classList.add('active');
+        }
+        
+        // Modal functions
+        function showBaseRatesModal() {
+            document.getElementById('baseRatesModal').style.display = 'flex';
+        }
+        
+        function closeBaseRatesModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('baseRatesModal').style.display = 'none';
+        }
+        
+        function showCheatDaysModal() {
+            document.getElementById('cheatDaysModal').style.display = 'flex';
+            
+            // Bind the cheat day increase slider/input when modal opens
+            const slider = document.getElementById('cheatDayIncrease');
+            const input = document.getElementById('cheatDayIncreaseValue');
+            const exampleSpan = document.getElementById('cheatDayIncreaseExample');
+            const totalSpan = document.getElementById('cheatDayTotal');
+            
+            function updateCheatDayExample() {
+                const percentage = parseInt(slider.value);
+                const baseCalories = 2000;
+                const totalCalories = baseCalories + (baseCalories * percentage / 100);
+                
+                exampleSpan.textContent = percentage;
+                totalSpan.textContent = totalCalories;
+                input.value = percentage;
+            }
+            
+            // Remove existing listeners to prevent duplicates
+            slider.removeEventListener('input', updateCheatDayExample);
+            input.removeEventListener('input', updateCheatDayExample);
+            
+            // Add new listeners
+            slider.addEventListener('input', updateCheatDayExample);
+            input.addEventListener('input', function() {
+                slider.value = this.value;
+                updateCheatDayExample();
+            });
+            
+            // Initialize display
+            updateCheatDayExample();
+        }
+        
+        function closeCheatDaysModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('cheatDaysModal').style.display = 'none';
+        }
+        
+        function showActivityLevelModal() {
+            document.getElementById('activityLevelModal').style.display = 'flex';
+        }
+        
+        function closeActivityLevelModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('activityLevelModal').style.display = 'none';
+        }
+        
+        function showGeneticsModal() {
+            document.getElementById('geneticsModal').style.display = 'flex';
+        }
+        
+        function closeGeneticsModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('geneticsModal').style.display = 'none';
+        }
+        
+        function showProteinModal() {
+            document.getElementById('proteinModal').style.display = 'flex';
+        }
+        
+        function closeProteinModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('proteinModal').style.display = 'none';
+        }
+        
+        function showBodyFatModal() {
+            document.getElementById('bodyFatModal').style.display = 'flex';
+        }
+        
+        function closeBodyFatModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('bodyFatModal').style.display = 'none';
+        }
+        
+        function showBMRModal() {
+            document.getElementById('bmrModal').style.display = 'flex';
+        }
+        
+        function closeBMRModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('bmrModal').style.display = 'none';
+        }
+        
+        function showTrainingFrequencyModal() {
+            document.getElementById('trainingFrequencyModal').style.display = 'flex';
+        }
+        
+        function closeTrainingFrequencyModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('trainingFrequencyModal').style.display = 'none';
+        }
+        
+        function showTrainingIntensityModal() {
+            document.getElementById('trainingIntensityModal').style.display = 'flex';
+        }
+        
+        function closeTrainingIntensityModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('trainingIntensityModal').style.display = 'none';
+        }
+        
+        function showCardioModal() {
+            document.getElementById('cardioModal').style.display = 'flex';
+        }
+        
+        function closeCardioModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('cardioModal').style.display = 'none';
+        }
+        
+        function showSleepModal() {
+            document.getElementById('sleepModal').style.display = 'flex';
+        }
+        
+        function closeSleepModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('sleepModal').style.display = 'none';
+        }
+        
+        function showStressModal() {
+            document.getElementById('stressModal').style.display = 'flex';
+        }
+        
+        function closeStressModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('stressModal').style.display = 'none';
+        }
+        
+        function showConsistencyModal() {
+            document.getElementById('consistencyModal').style.display = 'flex';
+        }
+        
+        function closeConsistencyModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('consistencyModal').style.display = 'none';
+        }
+        
+        // Close modal on escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeBaseRatesModal();
+                closeCheatDaysModal();
+                closeActivityLevelModal();
+                closeGeneticsModal();
+                closeProteinModal();
+                closeBodyFatModal();
+                closeBMRModal();
+                closeTrainingFrequencyModal();
+                closeTrainingIntensityModal();
+                closeCardioModal();
+                closeSleepModal();
+                closeStressModal();
+                closeConsistencyModal();
+            }
+        });
+    </script>
+</body>
+</html>
